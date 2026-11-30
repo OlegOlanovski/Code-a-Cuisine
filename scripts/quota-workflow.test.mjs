@@ -8,7 +8,7 @@ assert.equal(workflow.name, 'Code-a-Cuisine Firebase Queue');
 assert.equal(nodes.size, workflow.nodes.length, 'Workflow node names must be unique');
 assert.equal(
   nodes.get('Google Gemini Chat Model')?.parameters?.modelName,
-  'models/gemini-3.5-flash',
+  'models/gemini-3.5-flash-lite',
   'Recipe generation should use the configured Gemini model',
 );
 
@@ -102,33 +102,45 @@ const generatedRecipe = {
   name: 'Test recipe',
   diet: 'none',
   timeCategory: 'medium',
-  cookingTime: '25',
-  yourIngredients: [{ amount: '600', unit: 'g', name: 'Potato' }],
-  extraIngredients: [{ amount: '1', unit: 'piece', name: 'Onion' }],
+  cookingTime: 25,
+  yourIngredients: [{ amount: 600, unit: 'g', name: 'Potato' }],
+  extraIngredients: [{ amount: 1, unit: 'piece', name: 'Onion' }],
   directions: [
     {
-      step: '1',
+      step: 1,
       title: 'Cook',
-      chef: '1',
+      chef: 1,
       parallel: false,
-      waitMinutes: null,
+      waitMinutes: 0,
       description: 'Cook the ingredients.',
     },
   ],
-  nutritionPerServing: { energy: '300', protein: '10', carbs: '40', fat: '8' },
+  nutritionPerServing: {
+    energy: 300,
+    protein: 10,
+    carbs: 40,
+    fat: 8,
+  },
+  nutritionTotal: {
+    energy: 1500,
+    protein: 50,
+    carbs: 200,
+    fat: 40,
+  },
 };
-const parsedRecipe = executeCodeNode(
-  'Parse Generated Recipes',
-  { text: JSON.stringify([generatedRecipe, generatedRecipe, generatedRecipe]) },
-  { 'Validate Recipe Request': validRequest },
+
+const combinedRecipe = executeCodeNode(
+  'Combine Token and Recipe',
+  { recipe: generatedRecipe },
+  {
+    'Sign In For Quota Check': {
+      idToken: 'test-token',
+    },
+  },
 );
-assert.equal(typeof parsedRecipe.cookingTime, 'number');
-assert.equal(typeof parsedRecipe.yourIngredients[0].amount, 'number');
-assert.equal(typeof parsedRecipe.extraIngredients[0].amount, 'number');
-assert.equal(typeof parsedRecipe.directions[0].step, 'number');
-assert.equal(typeof parsedRecipe.directions[0].chef, 'number');
-assert.equal(typeof parsedRecipe.nutritionPerServing.energy, 'number');
-assert.equal(parsedRecipe.nutritionTotal.energy, 1500);
+
+assert.equal(combinedRecipe.idToken, 'test-token');
+assert.deepEqual(combinedRecipe.recipe, generatedRecipe);
 
 const invalidQueueItem = {
   ...queueItem,
@@ -233,7 +245,10 @@ assert.equal(nodes.get('Every 10 Seconds')?.type, 'n8n-nodes-base.scheduleTrigge
 assert.equal(nodes.get('Every 10 Seconds')?.parameters?.rule?.interval?.[0]?.secondsInterval, 10);
 assert.equal(workflow.connections['Every 10 Seconds'].main[0][0].node, 'Get Pending Request');
 assert.equal(workflow.connections['Get Pending Request'].main[0][0].node, 'Get Processing Request');
-assert.equal(workflow.connections['Get Processing Request'].main[0][0].node, 'Select Pending Request');
+assert.equal(
+  workflow.connections['Get Processing Request'].main[0][0].node,
+  'Select Pending Request',
+);
 assert.equal(
   workflow.connections['Mark Request Processing'].main[0][0].node,
   'Validate Recipe Request',
@@ -247,19 +262,56 @@ assert.equal(
   workflow.connections['Is Quota Available?'].main[0][0].node,
   'Build Queue Quota Error',
 );
-assert.equal(workflow.connections['Is Quota Available?'].main[1][0].node, 'Generate Recipes');
-assert.equal(nodes.get('Generate Recipes')?.retryOnFail, true);
-assert.equal(nodes.get('Generate Recipes')?.maxTries, 5);
-assert.equal(nodes.get('Generate Recipes')?.waitBetweenTries, 15000);
-assert.equal(nodes.get('Generate Recipes')?.onError, 'continueErrorOutput');
+assert.equal(workflow.connections['Is Quota Available?'].main[1][0].node, 'AI Agent');
+assert.equal(nodes.get('AI Agent')?.retryOnFail, true);
+assert.equal(nodes.get('AI Agent')?.maxTries, 2);
+assert.equal(nodes.get('AI Agent')?.waitBetweenTries, 5000);
+assert.equal(nodes.get('AI Agent')?.onError, 'continueErrorOutput');
+assert.equal(nodes.get('AI Agent')?.parameters?.hasOutputParser, true);
+assert.match(nodes.get('AI Agent')?.parameters?.text ?? '', /exclusively in English/);
+assert.match(nodes.get('AI Agent')?.parameters?.text ?? '', /Calculator tool exactly once/);
 assert.equal(
-  workflow.connections['Generate Recipes'].main[1][0].node,
+  workflow.connections['AI Agent'].main[0][0].node,
+  'Split Out',
+);
+assert.equal(
+  workflow.connections['AI Agent'].main[1][0].node,
   'Build Queue Generation Error',
 );
-assert.equal(nodes.get('Parse Generated Recipes')?.onError, 'continueErrorOutput');
 assert.equal(
-  workflow.connections['Parse Generated Recipes'].main[1][0].node,
-  'Build Queue Generation Error',
+  workflow.connections['Google Gemini Chat Model'].ai_languageModel[0][0].node,
+  'AI Agent',
+);
+assert.equal(workflow.connections.Calculator.ai_tool[0][0].node, 'AI Agent');
+assert.equal(
+  workflow.connections['Structured Output Parser'].ai_outputParser[0][0].node,
+  'AI Agent',
+);
+assert.equal(nodes.get('Split Out')?.parameters?.fieldToSplitOut, 'output.recipes');
+assert.equal(
+  nodes.get('Split Out')?.parameters?.options?.destinationFieldName,
+  'recipe',
+);
+assert.equal(workflow.connections['Split Out'].main[0][0].node, 'Edit Fields');
+assert.equal(workflow.connections['Edit Fields'].main[0][0].node, 'Combine Token and Recipe');
+
+const parserExample = JSON.parse(
+  nodes.get('Structured Output Parser')?.parameters?.jsonSchemaExample ?? '{}',
+);
+assert.equal(Array.isArray(parserExample.recipes), true);
+assert.equal(typeof parserExample.recipes[0]?.nutritionTotal?.energy, 'number');
+
+const editAssignments = nodes.get('Edit Fields')?.parameters?.assignments?.assignments ?? [];
+assert.deepEqual(
+  editAssignments.map((assignment) => assignment.name),
+  [
+    'recipe.cuisine',
+    'recipe.diet',
+    'recipe.timeCategory',
+    'recipe.servings',
+    'recipe.likes',
+    'recipe.createdAt',
+  ],
 );
 assert.equal(
   workflow.connections['Build Queue Generation Error'].main[0][0].node,
@@ -273,6 +325,8 @@ for (const removedNode of [
   'Respond With Recipes',
   'Respond to Webhook',
   'Generate Recipes Internally',
+  'Generate Recipes',
+  'Parse Generated Recipes',
   'Sign In For Quota Status',
   'Build Quota Status',
 ]) {

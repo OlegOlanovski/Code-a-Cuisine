@@ -7,7 +7,10 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [-32, 0],
+      "position": [
+        -160,
+        16
+      ],
       "id": "cf2c0c07-4a4b-4f29-baf3-e080a468ec51",
       "name": "Validate Recipe Request"
     },
@@ -37,36 +40,26 @@
       },
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [224, 0],
+      "position": [
+        64,
+        16
+      ],
       "id": "c4c5d48b-9e81-4505-82e6-c1f34fb20a25",
       "name": "Is Request Valid?"
     },
     {
       "parameters": {
-        "promptType": "define",
-        "text": "={{ `You are a professional chef assistant. Generate exactly 3 different recipe suggestions based on the following request.\n\nRequested cuisine style: ${$('Validate Recipe Request').first().json.cuisine}\nDiet restriction: ${$('Validate Recipe Request').first().json.diet}\nTime category: ${$('Validate Recipe Request').first().json.timeCategory} (quick = up to 20 min, medium = 20-45 min, elaborate = 45+ min)\nServings: ${$('Validate Recipe Request').first().json.servings}\nNumber of cooking helpers: ${$('Validate Recipe Request').first().json.helperCount}\n\nAvailable ingredients:\n${JSON.stringify($('Validate Recipe Request').first().json.ingredients)}\n\nRules:\n- Each recipe must use at least 70% of the given ingredients.\n- Detect the language used in the ingredient names above (e.g. German, English) and write ALL free-text fields (name, extraIngredients[].name, directions[].title, directions[].description) in that same language. Do NOT translate the fixed values for \"diet\" and \"timeCategory\" — those must stay exactly as the English literals specified in the JSON structure below.\n- Each recipe may add at most 3 additional basic ingredients not in the list above.\n- Use only \"g\", \"ml\", or \"piece\" as ingredient units. Convert litres and spoon measurements to ml and all weight measurements to g.\n- For yourIngredients, preserve the amount and unit type supplied by the user; convert the input unit \"gram\" to \"g\".\n- The 3 recipes must differ from each other in preparation method and flavor profile.\n- Directions must be chronological, beginner-friendly, and clearly assign each step to one of the ${$('Validate Recipe Request').first().json.helperCount} available chef(s), numbered 1 to ${$('Validate Recipe Request').first().json.helperCount}. Steps that can happen at the same time should be marked as parallel.\n- If a step includes meaningful waiting time (e.g. marinating, resting dough), include it in waitMinutes, otherwise use null.\n- Calculate realistic nutrition values (energy in kcal, protein/carbs/fat in grams) per serving, and multiply by servings for the total.\n- Respond with ONLY a valid JSON array of exactly 3 recipe objects, no markdown formatting, no explanation text, matching exactly this structure:\n\n[\n  {\n    \"name\": \"string\",\n    \"diet\": \"vegetarian\" | \"vegan\" | \"keto\" | \"none\",\n    \"timeCategory\": \"quick\" | \"medium\" | \"elaborate\",\n    \"cookingTime\": number,\n    \"yourIngredients\": [{ \"amount\": number, \"unit\": \"g\" | \"ml\" | \"piece\", \"name\": \"string\" }],\n    \"extraIngredients\": [{ \"amount\": number, \"unit\": \"g\" | \"ml\" | \"piece\", \"name\": \"string\" }],\n    \"directions\": [{ \"step\": number, \"title\": \"string\", \"chef\": number, \"parallel\": boolean, \"waitMinutes\": number, \"description\": \"string\" }],\n    \"nutritionPerServing\": { \"energy\": number, \"protein\": number, \"carbs\": number, \"fat\": number }\n  }\n]` }}\n",
-        "batching": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.chainLlm",
-      "typeVersion": 1.9,
-      "position": [1376, 0],
-      "id": "3f8318f6-4c57-4504-9d4b-3d948fc148c2",
-      "name": "Generate Recipes",
-      "retryOnFail": true,
-      "maxTries": 5,
-      "waitBetweenTries": 15000,
-      "onError": "continueErrorOutput"
-    },
-    {
-      "parameters": {
-        "modelName": "models/gemini-3.5-flash",
+        "modelName": "models/gemini-3.5-flash-lite",
         "options": {
           "maxOutputTokens": 8192
         }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.1,
-      "position": [1376, 240],
+      "position": [
+        240,
+        640
+      ],
       "id": "dfefaf20-32c7-4661-863a-f1d70e83bb6a",
       "name": "Google Gemini Chat Model",
       "credentials": {
@@ -75,17 +68,6 @@
           "name": "Google Gemini(PaLM) Api account"
         }
       }
-    },
-    {
-      "parameters": {
-        "jsCode": "const rawText = $input.first().json.text;\n\nlet cleaned = rawText.trim();\nif (cleaned.startsWith('```')) {\n  cleaned = cleaned.replace(/^```(json)?\\n/, '').replace(/```$/, '').trim();\n}\n\nlet recipes;\ntry {\n  recipes = JSON.parse(cleaned);\n} catch (error) {\n  throw new Error('Failed to parse Gemini response as JSON: ' + error.message);\n}\n\nif (!Array.isArray(recipes) || recipes.length !== 3) {\n  throw new Error('Expected exactly 3 recipes, got ' + (Array.isArray(recipes) ? recipes.length : typeof recipes));\n}\n\nconst toFiniteNumber = (value, label, allowNull = false) => {\n  if (allowNull && (value === null || value === undefined || value === '')) {\n    return null;\n  }\n\n  if (typeof value === 'string' && value.trim() === '') {\n    throw new Error(label + ' must be a number.');\n  }\n\n  const numberValue = Number(value);\n  if (!Number.isFinite(numberValue) || numberValue < 0) {\n    throw new Error(label + ' must be a finite non-negative number.');\n  }\n\n  return numberValue;\n};\n\nconst normalizeIngredient = (ingredient, label, allowNullAmount) => {\n  if (!ingredient || typeof ingredient !== 'object') {\n    throw new Error(label + ' must be an object.');\n  }\n\n  return {\n    ...ingredient,\n    amount: toFiniteNumber(ingredient.amount, label + '.amount', allowNullAmount),\n  };\n};\n\nconst normalizeNutrition = (nutrition, label) => {\n  if (!nutrition || typeof nutrition !== 'object') {\n    throw new Error(label + ' must be an object.');\n  }\n\n  return {\n    energy: toFiniteNumber(nutrition.energy, label + '.energy'),\n    protein: toFiniteNumber(nutrition.protein, label + '.protein'),\n    carbs: toFiniteNumber(nutrition.carbs, label + '.carbs'),\n    fat: toFiniteNumber(nutrition.fat, label + '.fat'),\n  };\n};\n\nconst requestData = $('Validate Recipe Request').first().json;\n\nconst enrichedRecipes = recipes.map((recipe, recipeIndex) => {\n  if (!recipe || typeof recipe !== 'object') {\n    throw new Error(`Recipe ${recipeIndex + 1} must be an object.`);\n  }\n\n  if (!Array.isArray(recipe.yourIngredients) || !Array.isArray(recipe.extraIngredients)) {\n    throw new Error(`Recipe ${recipeIndex + 1} must contain ingredient arrays.`);\n  }\n\n  if (!Array.isArray(recipe.directions)) {\n    throw new Error(`Recipe ${recipeIndex + 1} must contain directions.`);\n  }\n\n  const servings = requestData.servings;\n  const perServing = normalizeNutrition(\n    recipe.nutritionPerServing,\n    `Recipe ${recipeIndex + 1}.nutritionPerServing`,\n  );\n\n  return {\n    ...recipe,\n    cuisine: requestData.cuisine,\n    diet: requestData.diet,\n    timeCategory: requestData.timeCategory,\n    cookingTime: toFiniteNumber(recipe.cookingTime, `Recipe ${recipeIndex + 1}.cookingTime`),\n    servings,\n    likes: 0,\n    yourIngredients: recipe.yourIngredients.map((ingredient, ingredientIndex) =>\n      normalizeIngredient(\n        ingredient,\n        `Recipe ${recipeIndex + 1}.yourIngredients[${ingredientIndex}]`,\n        false,\n      ),\n    ),\n    extraIngredients: recipe.extraIngredients.map((ingredient, ingredientIndex) =>\n      normalizeIngredient(\n        ingredient,\n        `Recipe ${recipeIndex + 1}.extraIngredients[${ingredientIndex}]`,\n        true,\n      ),\n    ),\n    directions: recipe.directions.map((direction, directionIndex) => ({\n      ...direction,\n      step: toFiniteNumber(\n        direction.step,\n        `Recipe ${recipeIndex + 1}.directions[${directionIndex}].step`,\n      ),\n      chef: toFiniteNumber(\n        direction.chef,\n        `Recipe ${recipeIndex + 1}.directions[${directionIndex}].chef`,\n      ),\n      waitMinutes: toFiniteNumber(\n        direction.waitMinutes,\n        `Recipe ${recipeIndex + 1}.directions[${directionIndex}].waitMinutes`,\n        true,\n      ),\n    })),\n    nutritionPerServing: perServing,\n    nutritionTotal: {\n      energy: perServing.energy * servings,\n      protein: perServing.protein * servings,\n      carbs: perServing.carbs * servings,\n      fat: perServing.fat * servings,\n    },\n    createdAt: Date.now(),\n  };\n});\n\nreturn enrichedRecipes.map((recipe) => ({ json: recipe }));\n"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1600, 0],
-      "id": "dc11351e-b210-46b2-af2f-642151805db1",
-      "name": "Parse Generated Recipes",
-      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -98,17 +80,23 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
-      "position": [2048, 0],
+      "position": [
+        1568,
+        640
+      ],
       "id": "f2071d36-32a3-4929-b6b0-e6e3d394346d",
       "name": "Save Recipe to Firebase"
     },
     {
       "parameters": {
-        "jsCode": "const recipeItems = $input.all();\nconst idToken = $('Sign In For Quota Check').first().json.idToken;\n\nreturn recipeItems.map((item) => ({\n  json: {\n    idToken,\n    recipe: item.json,\n  },\n}));"
+        "jsCode": "const recipeItems = $input.all();\nconst idToken = $('Sign In For Quota Check').first().json.idToken;\n\nreturn recipeItems.map((item) => ({\n  json: {\n    idToken,\n    recipe: item.json.recipe,\n  },\n}));"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1824, 0],
+      "position": [
+        1328,
+        640
+      ],
       "id": "be6ce8c6-8ff3-42b2-a05d-09a9432cb149",
       "name": "Combine Token and Recipe"
     },
@@ -118,7 +106,10 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2272, 0],
+      "position": [
+        1824,
+        640
+      ],
       "id": "ab45ad57-deac-41ab-9eef-530d4bafe833",
       "name": "Attach Firebase ID"
     },
@@ -128,7 +119,10 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2944, 0],
+      "position": [
+        2608,
+        640
+      ],
       "id": "cbaf21f7-1c41-4782-974b-19dac81e5ae5",
       "name": "Combine Final Recipes"
     },
@@ -138,7 +132,10 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2496, 0],
+      "position": [
+        2128,
+        640
+      ],
       "id": "a44f1227-687e-4f72-b302-40553e43239c",
       "name": "Prepare Quota Increment"
     },
@@ -153,7 +150,10 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
-      "position": [2720, 0],
+      "position": [
+        2384,
+        640
+      ],
       "id": "44acbf88-0818-4268-91d2-930c301c0104",
       "name": "Save Quota to Firebase"
     },
@@ -168,7 +168,10 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
-      "position": [480, 0],
+      "position": [
+        304,
+        0
+      ],
       "id": "a8962b1d-2cfd-4e1b-a943-d422fbd480b7",
       "name": "Sign In For Quota Check"
     },
@@ -179,7 +182,10 @@
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
-      "position": [704, 0],
+      "position": [
+        512,
+        0
+      ],
       "id": "1ba32965-4324-4a18-aed0-a9311cc82f2d",
       "name": "Get Daily Quota"
     },
@@ -189,7 +195,10 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [928, 0],
+      "position": [
+        672,
+        0
+      ],
       "id": "59012022-453f-4883-b544-45e95e10063d",
       "name": "Check Quota"
     },
@@ -220,7 +229,10 @@
       },
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
-      "position": [1152, 0],
+      "position": [
+        832,
+        0
+      ],
       "id": "7b8477a8-d10b-4995-bd4b-56c021e2572e",
       "name": "Is Quota Available?"
     },
@@ -228,7 +240,10 @@
       "parameters": {},
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
-      "position": [-960, 400],
+      "position": [
+        -1280,
+        -192
+      ],
       "id": "0ab2db57-f2ae-4a42-87d5-c5aed4fc32eb",
       "name": "On Workflow Error"
     },
@@ -238,7 +253,10 @@
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [-736, 400],
+      "position": [
+        -1040,
+        -192
+      ],
       "id": "bd2a3dfa-84c6-4af2-a6bc-c86b049ebbc0",
       "name": "Format and Log Error"
     },
@@ -257,7 +275,10 @@
       "name": "Every 10 Seconds",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.3,
-      "position": [-960, 0]
+      "position": [
+        -1296,
+        16
+      ]
     },
     {
       "parameters": {
@@ -268,7 +289,10 @@
       "name": "Get Pending Request",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
-      "position": [-736, 0]
+      "position": [
+        -1088,
+        16
+      ]
     },
     {
       "parameters": {
@@ -279,7 +303,10 @@
       "name": "Get Processing Request",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
-      "position": [-624, -160]
+      "position": [
+        -848,
+        16
+      ]
     },
     {
       "parameters": {
@@ -289,7 +316,10 @@
       "name": "Select Pending Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [-512, 0]
+      "position": [
+        -608,
+        16
+      ]
     },
     {
       "parameters": {
@@ -304,7 +334,10 @@
       "name": "Mark Request Processing",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
-      "position": [-288, 0]
+      "position": [
+        -368,
+        16
+      ]
     },
     {
       "parameters": {
@@ -319,7 +352,10 @@
       "name": "Save Queue Result",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
-      "position": [3168, 0]
+      "position": [
+        2784,
+        320
+      ]
     },
     {
       "parameters": {
@@ -329,7 +365,10 @@
       "name": "Build Queue Validation Error",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [480, -256]
+      "position": [
+        256,
+        208
+      ]
     },
     {
       "parameters": {
@@ -339,7 +378,10 @@
       "name": "Build Queue Quota Error",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1376, -256]
+      "position": [
+        1376,
+        -32
+      ]
     },
     {
       "parameters": {
@@ -349,7 +391,124 @@
       "name": "Build Queue Generation Error",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1824, -256]
+      "position": [
+        976,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ `You are a professional chef assistant.\n\nGenerate exactly 3 different recipe suggestions based on the following request.\n\nRequested cuisine style: ${$('Validate Recipe Request').first().json.cuisine}\nDiet restriction: ${$('Validate Recipe Request').first().json.diet}\nTime category: ${$('Validate Recipe Request').first().json.timeCategory}\nQuick means up to 20 minutes, medium means 20–45 minutes, and elaborate means more than 45 minutes.\n\nServings: ${$('Validate Recipe Request').first().json.servings}\nNumber of cooking helpers: ${$('Validate Recipe Request').first().json.helperCount}\n\nAvailable ingredients:\n${JSON.stringify($('Validate Recipe Request').first().json.ingredients)}\n\nFollow these rules:\n\n- Generate exactly 3 recipes.\n- Write all recipe content exclusively in English.\n- Translate ingredient names into English when necessary.\n- Each recipe must use at least 70 percent of the provided ingredients.\n- Each recipe may contain no more than 3 additional basic ingredients.\n- Respect the selected cuisine, diet restriction, and time category.\n- The 3 recipes must differ in preparation method and flavor profile.\n- Use only g, ml, or piece as ingredient units.\n- Convert the input unit gram to g.\n- Preserve the quantities and unit types supplied by the user for yourIngredients.\n- Directions must be chronological and suitable for beginners.\n- Assign every direction to a chef numbered from 1 to ${$('Validate Recipe Request').first().json.helperCount}.\n- Set parallel to true only when the step can happen at the same time as another step.\n- Set waitMinutes to 0 when the step has no waiting time.\n- Calculate realistic energy, protein, carbohydrates, and fat per serving.\n-You must use the Calculator tool exactly once to verify nutritionTotal.energy\nfor the first recipe. Calculate all remaining nutrition totals yourself and\nreturn them in the required structured output.\n- Calculate nutritionTotal by multiplying every nutritionPerServing value by ${$('Validate Recipe Request').first().json.servings}.\n- Return exactly one object matching the connected Structured Output Parser.\n- The recipes array must contain exactly 3 recipes.\n- Do not return Markdown, explanations, or any text outside the structured output.` }}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        496,
+        352
+      ],
+      "id": "acb83812-1123-47a2-a826-619cc32a9851",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        464,
+        656
+      ],
+      "id": "d129a731-baea-4e9d-acaf-0a5ab7135598",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"recipes\": [\n    {\n      \"name\": \"Chicken with vegetables\",\n      \"diet\": \"none\",\n      \"timeCategory\": \"quick\",\n      \"cookingTime\": 20,\n      \"yourIngredients\": [\n        {\n          \"amount\": 300,\n          \"unit\": \"g\",\n          \"name\": \"Chicken\"\n        }\n      ],\n      \"extraIngredients\": [\n        {\n          \"amount\": 10,\n          \"unit\": \"ml\",\n          \"name\": \"Olive oil\"\n        }\n      ],\n      \"directions\": [\n        {\n          \"step\": 1,\n          \"title\": \"Prepare the ingredients\",\n          \"chef\": 1,\n          \"parallel\": false,\n          \"waitMinutes\": 0,\n          \"description\": \"Cut the chicken and vegetables.\"\n        }\n      ],\n      \"nutritionPerServing\": {\n        \"energy\": 450,\n        \"protein\": 35,\n        \"carbs\": 20,\n        \"fat\": 18\n      },\n      \"nutritionTotal\": {\n        \"energy\": 900,\n        \"protein\": 70,\n        \"carbs\": 40,\n        \"fat\": 36\n      }\n    }\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        656,
+        640
+      ],
+      "id": "d4d2243d-6383-497e-8918-e9dda446ae33",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output.recipes",
+        "options": {
+          "destinationFieldName": "recipe"
+        }
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        640
+      ],
+      "id": "6964368a-ff6e-4108-a597-00d7dc4fa9d8",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cf9f753b-97da-4452-9574-077f0c40f28a",
+              "name": "recipe.cuisine",
+              "value": "={{ $('Validate Recipe Request').first().json.cuisine }}",
+              "type": "string"
+            },
+            {
+              "id": "8b41e584-d846-4d00-bef3-4d27c9b8d4a9",
+              "name": "recipe.diet",
+              "value": "={{ $('Validate Recipe Request').first().json.diet }}",
+              "type": "string"
+            },
+            {
+              "id": "6563b4d2-08ef-4b06-8694-dccff236f6b5",
+              "name": "recipe.timeCategory",
+              "value": "={{ $('Validate Recipe Request').first().json.timeCategory }}",
+              "type": "string"
+            },
+            {
+              "id": "2fc2ac5e-200d-4274-8b9f-a7d282307562",
+              "name": "recipe.servings",
+              "value": "={{ $('Validate Recipe Request').first().json.servings }}",
+              "type": "number"
+            },
+            {
+              "id": "cfacb825-6ae9-4e68-a58b-6ee3c975fb9a",
+              "name": "recipe.likes",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "3d82d09c-6b7c-4205-95db-3ec3483d91a6",
+              "name": "recipe.createdAt",
+              "value": "={{ Date.now() }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        640
+      ],
+      "id": "2fd4f402-63b2-4b72-8bd9-6841d4bc3a9b",
+      "name": "Edit Fields"
     }
   ],
   "pinData": {},
@@ -493,7 +652,7 @@
         ],
         [
           {
-            "node": "Generate Recipes",
+            "node": "AI Agent",
             "type": "main",
             "index": 0
           }
@@ -511,48 +670,12 @@
         ]
       ]
     },
-    "Generate Recipes": {
-      "main": [
-        [
-          {
-            "node": "Parse Generated Recipes",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Build Queue Generation Error",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Google Gemini Chat Model": {
       "ai_languageModel": [
         [
           {
-            "node": "Generate Recipes",
+            "node": "AI Agent",
             "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Parse Generated Recipes": {
-      "main": [
-        [
-          {
-            "node": "Combine Token and Recipe",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Build Queue Generation Error",
-            "type": "main",
             "index": 0
           }
         ]
@@ -645,6 +768,68 @@
           }
         ]
       ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Queue Generation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Combine Token and Recipe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -653,7 +838,7 @@
     "binaryMode": "separate",
     "saveDataErrorExecution": "all"
   },
-  "versionId": "d708aff2-1b66-45ce-8a26-0e72cbb78e8e",
+  "versionId": "22ae30de-ecba-4132-94e4-4168a0f1f048",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "d0f3d36a467f3bbf62495bd63243c82c84eeadabac5b2dd1abbff5d391d8eef1"
