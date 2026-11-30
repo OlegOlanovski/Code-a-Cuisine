@@ -344,16 +344,16 @@
 
   .results-intro {
     display: flex;
-    height: 320px;
+    height: auto;
     flex-direction: column;
     gap: 16px;
   }
 
   .results-hero {
-    width: 340px;
-    height: 131px;
+    width: 100%;
+    height: auto;
     order: 1;
-    aspect-ratio: auto;
+    aspect-ratio: 340 / 131;
   }
 
   .results-tags {
@@ -361,7 +361,8 @@
   }
 
   .results-cards {
-    height: 914px;
+    width: 100%;
+    height: auto;
     gap: 16px;
     margin-top: 48px;
     background: rgb(57 96 57 / 20%);
@@ -369,15 +370,15 @@
   }
 
   .recipe-card {
-    width: 340px;
-    height: 294px;
+    width: 100%;
+    height: auto;
     min-height: 294px;
     gap: 32px;
   }
 
   .recipe-card-content {
-    height: 146px;
-    flex: 0 0 146px;
+    height: auto;
+    flex: none;
   }
 
   .recipe-card h2 {

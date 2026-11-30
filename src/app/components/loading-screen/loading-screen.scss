@@ -245,7 +245,21 @@
   }
 
   .loading-label {
-    white-space: normal;
+    width: 100%;
+    flex-wrap: nowrap;
+    font-size: clamp(26px, 8vw, 36px);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .loading-label > span:first-child {
+    min-width: 0;
+    flex: 0 1 auto;
+    white-space: nowrap;
+  }
+
+  .loading-dots {
+    flex: 0 0 0.83em;
   }
 }
 

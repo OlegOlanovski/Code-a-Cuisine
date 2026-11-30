@@ -506,7 +506,7 @@
     right: 12px;
     width: 50px;
     height: 24px;
-    gap: 0;
+    gap: 3px;
     margin: 0;
     padding: 2px 6px;
     font-size: 16px;
@@ -571,6 +571,65 @@
       width: 20px;
       flex: 0 0 20px;
       justify-content: center;
+    }
+  }
+}
+
+@media (max-width: 340px) {
+  .cookbook-main {
+    width: calc(100% - 32px);
+    max-width: none;
+  }
+
+  .cookbook-hero {
+    width: 100%;
+    height: auto;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .cookbook-intro,
+  .cookbook-intro p,
+  .most-liked,
+  .most-liked-list,
+  .cuisine-grid,
+  .cuisine-card,
+  .cuisine-card > img {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .most-liked {
+    min-width: 0;
+  }
+
+  .liked-card {
+    width: min(285px, 100%);
+    flex-basis: min(285px, 100%);
+
+    h3 {
+      width: calc(100% - 62px);
+    }
+  }
+
+  .liked-card-time {
+    width: calc(100% - 62px);
+  }
+
+  .liked-status {
+    width: 100%;
+  }
+
+  .cuisine-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cuisine-card {
+    height: auto;
+
+    > img {
+      height: auto;
+      aspect-ratio: 320 / 260;
     }
   }
 }

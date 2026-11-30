@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { findCatalogIngredient } from '../../data/ingredient-catalog';
 import { RecipeDraft } from '../../services/recipe-draft';
 import { GenerateRecipe } from './generate-recipe';
 
@@ -65,6 +66,39 @@ describe('GenerateRecipe', () => {
 
     expect(element.querySelector('.ingredient-list-name')?.textContent?.trim()).toBe('Pasta');
     expect(element.querySelector('.field-error')).toBeNull();
+  });
+
+  it('accepts common ground meat names and stores their catalogue spelling', () => {
+    expect(findCatalogIngredient('ground meat')).toBe('Ground meat');
+    expect(findCatalogIngredient('minced meat')).toBe('Ground meat');
+    expect(findCatalogIngredient('ground beef')).toBe('Ground beef');
+    expect(findCatalogIngredient('minced beef')).toBe('Ground beef');
+    expect(findCatalogIngredient('ground chicken')).toBe('Ground chicken');
+    expect(findCatalogIngredient('ground pork')).toBe('Ground pork');
+    expect(findCatalogIngredient('ground turkey')).toBe('Ground turkey');
+  });
+
+  it('maps British and plural ingredient aliases to catalogue names', () => {
+    expect(findCatalogIngredient('courgette')).toBe('Zucchini');
+    expect(findCatalogIngredient('aubergine')).toBe('Eggplant');
+    expect(findCatalogIngredient('prawns')).toBe('Shrimp');
+    expect(findCatalogIngredient('coriander')).toBe('Cilantro');
+    expect(findCatalogIngredient('eggs')).toBe('Egg');
+    expect(findCatalogIngredient('tomatoes')).toBe('Tomato');
+  });
+
+  it('includes aliases in autocomplete without showing more than three suggestions', () => {
+    const fixture = TestBed.createComponent(GenerateRecipe);
+    const component = fixture.componentInstance as unknown as {
+      ingredientName: string;
+      filteredIngredientSuggestions: string[];
+    };
+
+    component.ingredientName = 'm';
+    expect(component.filteredIngredientSuggestions.length).toBeLessThanOrEqual(3);
+
+    component.ingredientName = 'cour';
+    expect(component.filteredIngredientSuggestions).toEqual(['Courgette']);
   });
 
   it('enables the next step only after two ingredients are added', () => {

@@ -355,3 +355,26 @@
     }
   }
 }
+
+@media (max-width: 340px) {
+  .secondary-cta {
+    top: 620px;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 700px) {
+  .hero-page {
+    height: 100svh;
+    min-height: 600px;
+  }
+
+  .hero__visuals {
+    top: 0;
+    width: 420px;
+  }
+
+  .secondary-cta {
+    top: auto;
+    bottom: 20px;
+  }
+}

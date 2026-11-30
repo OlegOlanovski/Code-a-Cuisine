@@ -1,8 +1,6 @@
 @media (max-width: 480px) {
   .recipe-header {
-    width: 100%;
     height: 80px;
-    min-height: 80px;
     padding: 12px 16px 0;
     gap: 16px;
   }
@@ -105,7 +103,6 @@
   .nutrition {
     order: 0;
     width: 300px;
-    max-width: none;
     padding: 0;
 
     > p {
@@ -138,12 +135,6 @@
 
   .recipe-section + .recipe-section {
     margin-top: 0;
-  }
-
-  .section-banner,
-  .section-banner img {
-    width: 320px;
-    max-width: 100%;
   }
 
   .section-banner img {
@@ -334,5 +325,22 @@
 
   .recipe-footer {
     display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .recipe-summary {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .nutrition,
+  .nutrition dl {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .nutrition dl {
+    gap: 6px;
   }
 }

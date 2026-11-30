@@ -1,7 +1,7 @@
 import { Component, HostListener, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { findCatalogIngredient, INGREDIENT_CATALOG } from '../../data/ingredient-catalog';
+import { findCatalogIngredient, INGREDIENT_SUGGESTIONS } from '../../data/ingredient-catalog';
 import { RecipeDraft } from '../../services/recipe-draft';
 
 @Component({
@@ -18,7 +18,7 @@ export class GenerateRecipe {
   protected quantity: number | null = null;
   protected unit = 'gram';
   protected readonly units = ['piece', 'ml', 'gram'];
-  protected readonly ingredientSuggestions = INGREDIENT_CATALOG;
+  protected readonly ingredientSuggestions = INGREDIENT_SUGGESTIONS;
   protected isUnitMenuOpen = false;
   protected isIngredientMenuOpen = false;
   protected editingIngredientIndex: number | null = null;

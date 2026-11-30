@@ -584,6 +584,44 @@
   }
 }
 
+@media (max-width: 340px) {
+  .preferences-card {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .cooking-time-section,
+  .tag-options {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .time-options {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .time-option {
+    min-width: 0;
+    gap: 8px;
+
+    button {
+      width: 100%;
+      min-width: 0;
+      padding: 4px;
+      font-size: 18px;
+    }
+
+    > span {
+      font-size: 14px;
+      line-height: 15px;
+      white-space: nowrap;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .error-popup {
     animation: none;
