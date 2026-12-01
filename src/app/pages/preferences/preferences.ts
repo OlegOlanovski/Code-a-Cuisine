@@ -2,8 +2,9 @@ import { Component, computed, HostListener, inject, OnInit, signal } from '@angu
 import { Router, RouterLink } from '@angular/router';
 import { LoadingScreen } from '../../components/loading-screen/loading-screen';
 import { RecipeDraftService } from '../../services/recipe-draft.service';
-import { Cuisine, Diet, TimeCategory } from '../../models/recipe.model';
+import { QuotaService } from '../../services/quota.service';
 import { RecipeGeneratorService } from '../../services/recipe-generator.service';
+import { Cuisine, Diet, TimeCategory } from '../../types/recipe.types';
 @Component({
   selector: 'app-preferences',
   imports: [RouterLink, LoadingScreen],
@@ -15,6 +16,7 @@ export class Preferences implements OnInit {
   private readonly minimumAmountPerPortion = 150;
   private readonly recipeDraft = inject(RecipeDraftService);
   private readonly recipeGenerator = inject(RecipeGeneratorService);
+  private readonly quotaService = inject(QuotaService);
   private readonly router = inject(Router);
 
   protected readonly portions = this.recipeDraft.portions;
@@ -46,7 +48,7 @@ export class Preferences implements OnInit {
   });
   protected readonly isGenerating = signal(false);
   protected readonly generationErrorMessage = signal<string | null>(null);
-  protected readonly quotaStatus = this.recipeGenerator.quotaStatus;
+  protected readonly quotaStatus = this.quotaService.status;
   protected readonly isQuotaLoading = signal(true);
 
   /** Loads the daily allowance for the request's public IP address. */
@@ -148,7 +150,7 @@ export class Preferences implements OnInit {
       .subscribe({
         next: (response) => {
           this.recipeGenerator.results.set(response.recipes);
-          this.recipeGenerator.quotaStatus.set(response.quota);
+          this.quotaService.status.set(response.quota);
           this.recipeDraft.reset();
           this.router.navigate(['/results']);
         },
@@ -159,7 +161,7 @@ export class Preferences implements OnInit {
           const quota = error?.error?.quota;
 
           if (quota) {
-            this.recipeGenerator.quotaStatus.set(quota);
+            this.quotaService.status.set(quota);
           }
 
           const message =
@@ -177,9 +179,9 @@ export class Preferences implements OnInit {
   protected refreshQuotaStatus(): void {
     this.isQuotaLoading.set(true);
 
-    this.recipeGenerator.getQuotaStatus().subscribe({
+    this.quotaService.getStatus().subscribe({
       next: (quota) => {
-        this.recipeGenerator.quotaStatus.set(quota);
+        this.quotaService.status.set(quota);
         this.isQuotaLoading.set(false);
       },
       error: () => {

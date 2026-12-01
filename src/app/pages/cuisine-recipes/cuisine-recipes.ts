@@ -2,7 +2,7 @@ import { Component, computed, effect, HostListener, inject, signal } from '@angu
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { Cuisine, Recipe } from '../../models/recipe.model';
+import { Cuisine, Recipe } from '../../types/recipe.types';
 import { RecipesService } from '../../services/recipes.service';
 
 interface CuisineInfo {

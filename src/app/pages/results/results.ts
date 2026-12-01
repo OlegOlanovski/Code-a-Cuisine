@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TimeCategory } from '../../models/recipe.model';
+import { TimeCategory } from '../../types/recipe.types';
 import { RecipeGeneratorService } from '../../services/recipe-generator.service';
 
 @Component({

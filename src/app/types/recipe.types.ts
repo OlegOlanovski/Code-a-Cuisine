@@ -28,6 +28,7 @@ export interface Nutrition {
   fat: number;
 }
 
+/** Recipe entity stored in Firebase and displayed by the application. */
 export interface Recipe {
   id?: string;
   name: string;

@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Recipe } from '../../models/recipe.model';
+import { Recipe } from '../../types/recipe.types';
 import { RecipesService } from '../../services/recipes.service';
 
 const GRAM_UNITS = new Set(['g', 'gram', 'grams', 'gramme', 'grammes']);

@@ -1,130 +1,138 @@
-import { Injectable, signal } from '@angular/core';
-import { signInAnonymously, User } from 'firebase/auth';
-import { get, onValue, push, ref, serverTimestamp, set } from 'firebase/database';
-import { from, Observable } from 'rxjs';
-import { auth, database } from '../firebase';
-import { Cuisine, Diet, Recipe, TimeCategory } from '../models/recipe.model';
-import { Ingredient } from './recipe-draft.service';
+import { inject, Injectable, signal } from '@angular/core';
+import { onValue, push, ref, serverTimestamp, set } from 'firebase/database';
+import { from, Observable, Subscriber, switchMap, throwError, timeout } from 'rxjs';
+import { database } from '../firebase';
+import {
+  GenerateRecipeRequest,
+  GenerateRecipeResponse,
+  GenerationQueueRecord,
+} from '../types/recipe-generation.types';
+import { Recipe } from '../types/recipe.types';
+import { FirebaseAuthService } from './firebase-auth.service';
+import { QuotaService } from './quota.service';
 
-export interface GenerateRecipeRequest {
-  ingredients: Ingredient[];
-  servings: number;
-  timeCategory: TimeCategory;
-  cuisine: Cuisine;
-  diet: Diet;
-  helperCount: number;
-}
-
-export interface GenerateRecipeResponse {
-  recipes: Recipe[];
-  quota: QuotaStatus;
-}
-
-export interface QuotaStatus {
-  date: string;
-  perIpLimit: number;
-  systemLimit: number;
-  ipUsed: number;
-  totalUsed: number;
-  remainingRecipes: number;
-  canGenerate: boolean;
-  message: string;
-}
-
-interface GenerationQueueRecord {
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  recipes?: Recipe[];
-  quota?: QuotaStatus;
-  errorMessage?: string;
-}
-
-const RECIPES_PER_REQUEST = 3;
-const PER_DEMO_LIMIT = 9;
-const SYSTEM_LIMIT = 12;
 const GENERATION_TIMEOUT_MS = 5 * 60 * 1000;
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class RecipeGeneratorService {
+  private readonly firebaseAuth = inject(FirebaseAuthService);
+  private readonly quotaService = inject(QuotaService);
+
   readonly results = signal<Recipe[]>([]);
-  readonly quotaStatus = signal<QuotaStatus | null>(null);
 
   /**
-   * Adds a recipe request to the Firebase queue and waits for n8n to process it.
+   * Queues a recipe request and observes it until n8n returns a result.
    *
    * @param request - Ingredients and preferences used to generate recipes.
-   * @returns An observable containing the generated recipes.
+   * @returns The generated recipes and updated quota as an observable.
    */
   generate(request: GenerateRecipeRequest): Observable<GenerateRecipeResponse> {
-    return new Observable<GenerateRecipeResponse>((subscriber) => {
-      let stopListening: (() => void) | undefined;
-      let timeoutId: ReturnType<typeof setTimeout> | undefined;
-      let isDisposed = false;
+    return from(this.createQueueRequest(request)).pipe(
+      switchMap((requestId) => this.observeQueueRequest(requestId)),
+      timeout({
+        first: GENERATION_TIMEOUT_MS,
+        with: () => throwError(() => this.createTimeoutError()),
+      }),
+    );
+  }
 
-      void this.createQueueRequest(request)
-        .then((requestId) => {
-          if (isDisposed) {
-            return;
-          }
+  /**
+   * Observes one Firebase queue record until it is completed or failed.
+   *
+   * @param requestId - Firebase ID of the queued generation request.
+   * @returns An observable that emits the completed generation response.
+   */
+  private observeQueueRequest(requestId: string): Observable<GenerateRecipeResponse> {
+    const requestRef = ref(database, `generationRequests/${requestId}`);
 
-          const requestRef = ref(database, `generationRequests/${requestId}`);
+    return new Observable((subscriber) =>
+      onValue(
+        requestRef,
+        (snapshot) => this.handleQueueRecord(snapshot.val(), subscriber),
+        (error) => subscriber.error(error),
+      ),
+    );
+  }
 
-          stopListening = onValue(
-            requestRef,
-            (snapshot) => {
-              const queueRecord = snapshot.val() as GenerationQueueRecord | null;
+  /**
+   * Routes a Firebase queue update to its success or error handler.
+   *
+   * @param record - Current value of the generation queue record.
+   * @param subscriber - Observer waiting for the generation result.
+   * @returns Nothing.
+   */
+  private handleQueueRecord(
+    record: GenerationQueueRecord | null,
+    subscriber: Subscriber<GenerateRecipeResponse>,
+  ): void {
+    if (record?.status === 'completed' && record.recipes) {
+      this.completeRequest(record, subscriber);
+    } else if (record?.status === 'failed') {
+      this.failRequest(record, subscriber);
+    }
+  }
 
-              if (queueRecord?.status === 'completed' && queueRecord.recipes) {
-                subscriber.next({
-                  recipes: queueRecord.recipes,
-                  quota: queueRecord.quota ?? this.createDefaultQuotaStatus(),
-                });
-                subscriber.complete();
-              } else if (queueRecord?.status === 'failed') {
-                subscriber.error({
-                  error: {
-                    message:
-                      queueRecord.errorMessage ??
-                      'The recipe request could not be processed. Please try again.',
-                    quota: queueRecord.quota,
-                  },
-                });
-              }
-            },
-            (error) => subscriber.error(error),
-          );
+  /**
+   * Emits a successful queue result and completes the observable.
+   *
+   * @param record - Completed Firebase generation record.
+   * @param subscriber - Observer waiting for the generation result.
+   * @returns Nothing.
+   */
+  private completeRequest(
+    record: GenerationQueueRecord,
+    subscriber: Subscriber<GenerateRecipeResponse>,
+  ): void {
+    subscriber.next({
+      recipes: record.recipes ?? [],
+      quota: record.quota ?? this.quotaService.createDefaultStatus(),
+    });
+    subscriber.complete();
+  }
 
-          timeoutId = setTimeout(() => {
-            subscriber.error({
-              error: {
-                message:
-                  'Recipe generation is taking longer than expected. Please make sure the local n8n workflow is running and try again.',
-              },
-            });
-          }, GENERATION_TIMEOUT_MS);
-        })
-        .catch((error) => subscriber.error(error));
-
-      return () => {
-        isDisposed = true;
-        stopListening?.();
-
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-        }
-      };
+  /**
+   * Reports a failed queue result to the observable.
+   *
+   * @param record - Failed Firebase generation record.
+   * @param subscriber - Observer waiting for the generation result.
+   * @returns Nothing.
+   */
+  private failRequest(
+    record: GenerationQueueRecord,
+    subscriber: Subscriber<GenerateRecipeResponse>,
+  ): void {
+    subscriber.error({
+      error: {
+        message:
+          record.errorMessage ?? 'The recipe request could not be processed. Please try again.',
+        quota: record.quota,
+      },
     });
   }
 
-  /** Loads the quota used by the shared local demonstration backend. */
-  getQuotaStatus(): Observable<QuotaStatus> {
-    return from(this.loadQuotaStatus());
+  /**
+   * Creates the error returned when n8n does not finish in time.
+   *
+   * @returns A user-facing timeout error payload.
+   */
+  private createTimeoutError(): { error: { message: string } } {
+    return {
+      error: {
+        message:
+          'Recipe generation is taking longer than expected. Please make sure the local n8n workflow is running and try again.',
+      },
+    };
   }
 
-  /** Creates a pending queue item owned by the current anonymous Firebase user. */
+  /**
+   * Creates a pending queue item owned by the current anonymous Firebase user.
+   *
+   * @param request - Ingredients and preferences sent to the n8n workflow.
+   * @returns The Firebase ID assigned to the queue item.
+   * @throws When Firebase cannot create a queue ID.
+   */
   private async createQueueRequest(request: GenerateRecipeRequest): Promise<string> {
-    const user = await this.getCurrentUser();
+    const user = await this.firebaseAuth.getCurrentUser();
     const queueRef = push(ref(database, 'generationRequests'));
 
     if (!queueRef.key) {
@@ -140,91 +148,5 @@ export class RecipeGeneratorService {
     });
 
     return queueRef.key;
-  }
-
-  /** Returns the authenticated anonymous Firebase user used by the queue. */
-  private async getCurrentUser(): Promise<User> {
-    if (auth.currentUser) {
-      return auth.currentUser;
-    }
-
-    return (await signInAnonymously(auth)).user;
-  }
-
-  /** Reads the existing Firebase quota data without contacting the local n8n host. */
-  private async loadQuotaStatus(): Promise<QuotaStatus> {
-    const user = await this.getCurrentUser();
-
-    const date = this.getBerlinDate();
-    const snapshot = await get(ref(database, `quota/${date}/byIp`));
-    const dailyQuota = (snapshot.val() ?? {}) as Record<string, { count?: number }>;
-    const counts = Object.values(dailyQuota).map((entry) => Number(entry?.count) || 0);
-    const totalUsed = counts.reduce((total, count) => total + count, 0);
-    const demoUsed = Number(dailyQuota[this.createQuotaIp(user.uid)]?.count) || 0;
-    const remainingRecipes = Math.max(
-      0,
-      Math.min(PER_DEMO_LIMIT - demoUsed, SYSTEM_LIMIT - totalUsed),
-    );
-    const canGenerate = remainingRecipes >= RECIPES_PER_REQUEST;
-
-    return {
-      date,
-      perIpLimit: PER_DEMO_LIMIT,
-      systemLimit: SYSTEM_LIMIT,
-      ipUsed: demoUsed,
-      totalUsed,
-      remainingRecipes,
-      canGenerate,
-      message: canGenerate
-        ? `${remainingRecipes} recipes are available for the shared demo today.`
-        : 'The shared daily demo limit has been reached. Please try again tomorrow.',
-    };
-  }
-
-  /** Creates an empty quota status when a completed queue item has no quota payload. */
-  private createDefaultQuotaStatus(): QuotaStatus {
-    return {
-      date: this.getBerlinDate(),
-      perIpLimit: PER_DEMO_LIMIT,
-      systemLimit: SYSTEM_LIMIT,
-      ipUsed: 0,
-      totalUsed: 0,
-      remainingRecipes: PER_DEMO_LIMIT,
-      canGenerate: true,
-      message: `${PER_DEMO_LIMIT} recipes are available for the shared demo today.`,
-    };
-  }
-
-  /** Creates the private synthetic IP used by n8n to separate anonymous-user quotas. */
-  private createQuotaIp(ownerId: string): string {
-    let hash = 2166136261;
-    const groups = ['fd00'];
-
-    for (let groupIndex = 0; groupIndex < 7; groupIndex += 1) {
-      let value = 0;
-
-      for (const character of ownerId) {
-        hash ^= character.charCodeAt(0) + groupIndex;
-        hash = Math.imul(hash, 16777619) >>> 0;
-        value = (value + hash) >>> 0;
-      }
-
-      groups.push((value & 0xffff).toString(16));
-    }
-
-    return groups.join(':');
-  }
-
-  /** Returns the current calendar date used by the n8n quota in Europe/Berlin. */
-  private getBerlinDate(): string {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Europe/Berlin',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(new Date());
-    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-
-    return `${values['year']}-${values['month']}-${values['day']}`;
   }
 }

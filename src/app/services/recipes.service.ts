@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { get, ref, runTransaction } from 'firebase/database';
 import { signInAnonymously } from 'firebase/auth';
 import { auth, database } from '../firebase';
-import { Cuisine, Recipe } from '../models/recipe.model';
+import { Cuisine, Recipe } from '../types/recipe.types';
 
 @Injectable({
   providedIn: 'root',
@@ -92,7 +92,13 @@ export class RecipesService {
     return Object.entries(data).map(([id, recipe]) => this.normalizeRecipe(id, recipe));
   }
 
-  /** Converts numeric ingredient strings from legacy Firebase records to numbers. */
+  /**
+   * Converts numeric ingredient strings from legacy Firebase records to numbers.
+   *
+   * @param id - Firebase ID belonging to the recipe.
+   * @param recipe - Stored recipe data without its Firebase ID.
+   * @returns The normalized recipe including its Firebase ID.
+   */
   private normalizeRecipe(id: string, recipe: Omit<Recipe, 'id'>): Recipe {
     return {
       id,
@@ -108,7 +114,12 @@ export class RecipesService {
     };
   }
 
-  /** Returns a finite numeric amount or `null` for missing and invalid values. */
+  /**
+   * Converts a stored ingredient amount to a finite number.
+   *
+   * @param value - Ingredient amount read from Firebase.
+   * @returns A finite number, or `null` for missing and invalid values.
+   */
   private normalizeAmount(value: unknown): number | null {
     if (value === null || value === undefined || value === '') {
       return null;

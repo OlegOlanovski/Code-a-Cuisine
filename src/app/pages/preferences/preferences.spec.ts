@@ -2,9 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { NEVER, of } from 'rxjs';
-import { Recipe } from '../../models/recipe.model';
+import { QuotaService } from '../../services/quota.service';
 import { RecipeDraftService } from '../../services/recipe-draft.service';
-import { QuotaStatus, RecipeGeneratorService } from '../../services/recipe-generator.service';
+import { RecipeGeneratorService } from '../../services/recipe-generator.service';
+import { QuotaStatus } from '../../types/recipe-generation.types';
+import { Recipe } from '../../types/recipe.types';
 import { Preferences } from './preferences';
 
 const availableQuota: QuotaStatus = {
@@ -20,23 +22,27 @@ const availableQuota: QuotaStatus = {
 
 const recipeGeneratorMock = {
   results: signal<Recipe[]>([]),
-  quotaStatus: signal<QuotaStatus | null>(null),
-  getQuotaStatus: vi.fn(() => of(availableQuota)),
   generate: vi.fn(() => NEVER),
+};
+
+const quotaServiceMock = {
+  status: signal<QuotaStatus | null>(null),
+  getStatus: vi.fn(() => of(availableQuota)),
 };
 
 describe('Preferences', () => {
   beforeEach(async () => {
     recipeGeneratorMock.results.set([]);
-    recipeGeneratorMock.quotaStatus.set(null);
-    recipeGeneratorMock.getQuotaStatus.mockReset().mockReturnValue(of(availableQuota));
     recipeGeneratorMock.generate.mockReset().mockReturnValue(NEVER);
+    quotaServiceMock.status.set(null);
+    quotaServiceMock.getStatus.mockReset().mockReturnValue(of(availableQuota));
 
     await TestBed.configureTestingModule({
       imports: [Preferences],
       providers: [
         provideRouter([]),
         { provide: RecipeGeneratorService, useValue: recipeGeneratorMock },
+        { provide: QuotaService, useValue: quotaServiceMock },
       ],
     }).compileComponents();
   });
@@ -104,7 +110,7 @@ describe('Preferences', () => {
       message:
         'You have reached your daily limit of 9 recipes for this network. Please try again tomorrow.',
     };
-    recipeGeneratorMock.getQuotaStatus.mockReturnValue(of(exhaustedQuota));
+    quotaServiceMock.getStatus.mockReturnValue(of(exhaustedQuota));
 
     const recipeDraft = TestBed.inject(RecipeDraftService);
     setValidDraft(recipeDraft);

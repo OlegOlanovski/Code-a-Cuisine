@@ -352,7 +352,7 @@ assert.equal(existsSync(new URL('../n8n/firebase-recipe-queue.json', import.meta
 assert.equal(existsSync(new URL('../n8n/nginx.conf', import.meta.url)), false);
 
 const generatorService = readFileSync(
-  new URL('../src/app/services/recipe-generator.ts', import.meta.url),
+  new URL('../src/app/services/recipe-generator.service.ts', import.meta.url),
   'utf8',
 );
 assert.doesNotMatch(

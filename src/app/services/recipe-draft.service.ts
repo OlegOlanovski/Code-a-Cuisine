@@ -1,10 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-
-export interface Ingredient {
-  name: string;
-  quantity: number;
-  unit: string;
-}
+import { Ingredient } from '../types/ingredient.types';
 
 @Injectable({ providedIn: 'root' })
 export class RecipeDraftService {
@@ -15,7 +10,11 @@ export class RecipeDraftService {
   readonly cuisine = signal('');
   readonly diet = signal('');
 
-  /** Resets all recipe draft fields to their initial values. */
+  /**
+   * Resets all recipe draft fields to their initial values.
+   *
+   * @returns Nothing.
+   */
   reset(): void {
     this.ingredients.set([]);
     this.portions.set(2);

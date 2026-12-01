@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Recipe } from '../../models/recipe.model';
+import { Recipe } from '../../types/recipe.types';
 import { RecipesService } from '../../services/recipes.service';
 
 interface CuisineCard {
