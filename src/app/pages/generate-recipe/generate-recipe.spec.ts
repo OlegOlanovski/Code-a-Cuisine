@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { findCatalogIngredient } from '../../data/ingredient-catalog';
-import { RecipeDraft } from '../../services/recipe-draft';
+import { RecipeDraftService } from '../../services/recipe-draft.service';
 import { GenerateRecipe } from './generate-recipe';
 
 describe('GenerateRecipe', () => {
@@ -102,7 +102,7 @@ describe('GenerateRecipe', () => {
   });
 
   it('enables the next step only after two ingredients are added', () => {
-    const recipeDraft = TestBed.inject(RecipeDraft);
+    const recipeDraft = TestBed.inject(RecipeDraftService);
     recipeDraft.ingredients.set([{ name: 'Pasta', quantity: 100, unit: 'gram' }]);
 
     const fixture = TestBed.createComponent(GenerateRecipe);

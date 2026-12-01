@@ -2,7 +2,7 @@ import { Component, HostListener, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { findCatalogIngredient, INGREDIENT_SUGGESTIONS } from '../../data/ingredient-catalog';
-import { RecipeDraft } from '../../services/recipe-draft';
+import { RecipeDraftService } from '../../services/recipe-draft.service';
 
 @Component({
   selector: 'app-generate-recipe',
@@ -11,7 +11,7 @@ import { RecipeDraft } from '../../services/recipe-draft';
   styleUrl: './generate-recipe.scss',
 })
 export class GenerateRecipe {
-  private readonly recipeDraft = inject(RecipeDraft);
+  private readonly recipeDraft = inject(RecipeDraftService);
 
   protected ingredientName = '';
   protected ingredientError = '';

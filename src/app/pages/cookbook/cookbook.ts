@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Recipe } from '../../models/recipe.model';
-import { Recipes } from '../../services/recipes';
+import { RecipesService } from '../../services/recipes.service';
 
 interface CuisineCard {
   name: string;
@@ -17,7 +17,7 @@ interface CuisineCard {
   styleUrl: './cookbook.scss',
 })
 export class Cookbook implements OnInit {
-  private readonly recipesService = inject(Recipes);
+  private readonly recipesService = inject(RecipesService);
 
   protected readonly mostLiked = signal<Recipe[]>([]);
   protected readonly isLoading = signal(true);

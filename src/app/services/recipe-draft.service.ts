@@ -7,7 +7,7 @@ export interface Ingredient {
 }
 
 @Injectable({ providedIn: 'root' })
-export class RecipeDraft {
+export class RecipeDraftService {
   readonly ingredients = signal<Ingredient[]>([]);
   readonly portions = signal(2);
   readonly cooks = signal(1);

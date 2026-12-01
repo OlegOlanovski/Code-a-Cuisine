@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Cuisine, Recipe } from '../../models/recipe.model';
-import { Recipes } from '../../services/recipes';
+import { RecipesService } from '../../services/recipes.service';
 
 interface CuisineInfo {
   name: string;
@@ -52,7 +52,7 @@ const CUISINES: Record<Cuisine, CuisineInfo> = {
 })
 export class CuisineRecipes {
   private readonly route = inject(ActivatedRoute);
-  private readonly recipesService = inject(Recipes);
+  private readonly recipesService = inject(RecipesService);
 
   protected readonly itemsPerPage = signal(this.resolveItemsPerPage());
   protected readonly recipes = signal<Recipe[]>([]);

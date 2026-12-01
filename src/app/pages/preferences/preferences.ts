@@ -1,9 +1,9 @@
 import { Component, computed, HostListener, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LoadingScreen } from '../../components/loading-screen/loading-screen';
-import { RecipeDraft } from '../../services/recipe-draft';
+import { RecipeDraftService } from '../../services/recipe-draft.service';
 import { Cuisine, Diet, TimeCategory } from '../../models/recipe.model';
-import { RecipeGenerator } from '../../services/recipe-generator';
+import { RecipeGeneratorService } from '../../services/recipe-generator.service';
 @Component({
   selector: 'app-preferences',
   imports: [RouterLink, LoadingScreen],
@@ -13,8 +13,8 @@ import { RecipeGenerator } from '../../services/recipe-generator';
 export class Preferences implements OnInit {
   private readonly minimumIngredientCount = 2;
   private readonly minimumAmountPerPortion = 150;
-  private readonly recipeDraft = inject(RecipeDraft);
-  private readonly recipeGenerator = inject(RecipeGenerator);
+  private readonly recipeDraft = inject(RecipeDraftService);
+  private readonly recipeGenerator = inject(RecipeGeneratorService);
   private readonly router = inject(Router);
 
   protected readonly portions = this.recipeDraft.portions;

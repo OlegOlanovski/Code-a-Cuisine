@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 
 @Component({
   selector: 'app-loading-screen',
@@ -7,7 +7,6 @@ import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoadingScreen {
-  readonly message = input('Generating recipe');
   protected readonly videoFailed = signal(false);
 
   /** Switches from the loading video to the fallback animation. */

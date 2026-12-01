@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TimeCategory } from '../../models/recipe.model';
-import { RecipeGenerator } from '../../services/recipe-generator';
+import { RecipeGeneratorService } from '../../services/recipe-generator.service';
 
 @Component({
   selector: 'app-results',
@@ -10,7 +10,7 @@ import { RecipeGenerator } from '../../services/recipe-generator';
   styleUrl: './results.scss',
 })
 export class Results {
-  private readonly recipeGenerator = inject(RecipeGenerator);
+  private readonly recipeGenerator = inject(RecipeGeneratorService);
 
   private readonly timeCategoryLabels: Record<TimeCategory, string> = {
     quick: 'Quick',

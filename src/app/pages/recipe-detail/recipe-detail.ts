@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Recipe } from '../../models/recipe.model';
-import { Recipes } from '../../services/recipes';
+import { RecipesService } from '../../services/recipes.service';
 
 const GRAM_UNITS = new Set(['g', 'gram', 'grams', 'gramme', 'grammes']);
 const MILLILITER_UNITS = new Set(['ml', 'milliliter', 'milliliters', 'millilitre', 'millilitres']);
@@ -15,7 +15,7 @@ const PIECE_UNITS = new Set(['piece', 'pieces', 'pc', 'pcs', 'stück', 'stueck']
 })
 export class RecipeDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  private readonly recipesService = inject(Recipes);
+  private readonly recipesService = inject(RecipesService);
 
   protected readonly recipe = signal<Recipe | null>(null);
   protected readonly isLoading = signal(true);

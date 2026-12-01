@@ -4,7 +4,7 @@ import { get, onValue, push, ref, serverTimestamp, set } from 'firebase/database
 import { from, Observable } from 'rxjs';
 import { auth, database } from '../firebase';
 import { Cuisine, Diet, Recipe, TimeCategory } from '../models/recipe.model';
-import { Ingredient } from './recipe-draft';
+import { Ingredient } from './recipe-draft.service';
 
 export interface GenerateRecipeRequest {
   ingredients: Ingredient[];
@@ -46,7 +46,7 @@ const GENERATION_TIMEOUT_MS = 5 * 60 * 1000;
 @Injectable({
   providedIn: 'root',
 })
-export class RecipeGenerator {
+export class RecipeGeneratorService {
   readonly results = signal<Recipe[]>([]);
   readonly quotaStatus = signal<QuotaStatus | null>(null);
 

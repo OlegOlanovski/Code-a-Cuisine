@@ -7,7 +7,7 @@ import { Cuisine, Recipe } from '../models/recipe.model';
 @Injectable({
   providedIn: 'root',
 })
-export class Recipes {
+export class RecipesService {
   private readonly recipesRef = ref(database, 'recipes');
 
   /**

@@ -3,8 +3,8 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { NEVER, of } from 'rxjs';
 import { Recipe } from '../../models/recipe.model';
-import { RecipeDraft } from '../../services/recipe-draft';
-import { QuotaStatus, RecipeGenerator } from '../../services/recipe-generator';
+import { RecipeDraftService } from '../../services/recipe-draft.service';
+import { QuotaStatus, RecipeGeneratorService } from '../../services/recipe-generator.service';
 import { Preferences } from './preferences';
 
 const availableQuota: QuotaStatus = {
@@ -34,7 +34,10 @@ describe('Preferences', () => {
 
     await TestBed.configureTestingModule({
       imports: [Preferences],
-      providers: [provideRouter([]), { provide: RecipeGenerator, useValue: recipeGeneratorMock }],
+      providers: [
+        provideRouter([]),
+        { provide: RecipeGeneratorService, useValue: recipeGeneratorMock },
+      ],
     }).compileComponents();
   });
 
@@ -75,7 +78,7 @@ describe('Preferences', () => {
   });
 
   it('does not generate a recipe with only one ingredient', () => {
-    const recipeDraft = TestBed.inject(RecipeDraft);
+    const recipeDraft = TestBed.inject(RecipeDraftService);
     recipeDraft.ingredients.set([{ name: 'Potato', quantity: 800, unit: 'gram' }]);
     recipeDraft.portions.set(5);
     recipeDraft.cookingTime.set('Quick');
@@ -103,7 +106,7 @@ describe('Preferences', () => {
     };
     recipeGeneratorMock.getQuotaStatus.mockReturnValue(of(exhaustedQuota));
 
-    const recipeDraft = TestBed.inject(RecipeDraft);
+    const recipeDraft = TestBed.inject(RecipeDraftService);
     setValidDraft(recipeDraft);
 
     const fixture = TestBed.createComponent(Preferences);
@@ -118,7 +121,7 @@ describe('Preferences', () => {
   });
 
   it('lists every preference that has not been selected', () => {
-    const recipeDraft = TestBed.inject(RecipeDraft);
+    const recipeDraft = TestBed.inject(RecipeDraftService);
     recipeDraft.ingredients.set([
       { name: 'Pasta', quantity: 400, unit: 'gram' },
       { name: 'Tomato', quantity: 400, unit: 'gram' },
@@ -143,7 +146,7 @@ describe('Preferences', () => {
   });
 
   it('names cooking time when it is the only missing preference', () => {
-    const recipeDraft = TestBed.inject(RecipeDraft);
+    const recipeDraft = TestBed.inject(RecipeDraftService);
     setValidDraft(recipeDraft);
     recipeDraft.cookingTime.set('');
 
@@ -159,7 +162,7 @@ describe('Preferences', () => {
   });
 
   it('shows the error popup when quantities are insufficient for the portions', () => {
-    const recipeDraft = TestBed.inject(RecipeDraft);
+    const recipeDraft = TestBed.inject(RecipeDraftService);
     recipeDraft.ingredients.set([
       { name: 'Pasta', quantity: 100, unit: 'gram' },
       { name: 'Tomato', quantity: 100, unit: 'gram' },
@@ -179,7 +182,7 @@ describe('Preferences', () => {
   });
 
   it('shows the loading screen when the recipe request is valid', () => {
-    const recipeDraft = TestBed.inject(RecipeDraft);
+    const recipeDraft = TestBed.inject(RecipeDraftService);
     setValidDraft(recipeDraft);
 
     const fixture = TestBed.createComponent(Preferences);
@@ -205,7 +208,7 @@ function clickGenerate(element: HTMLElement): void {
 }
 
 /** Populates a draft that passes the recipe request validation. */
-function setValidDraft(recipeDraft: RecipeDraft): void {
+function setValidDraft(recipeDraft: RecipeDraftService): void {
   recipeDraft.ingredients.set([
     { name: 'Pasta', quantity: 400, unit: 'gram' },
     { name: 'Tomato', quantity: 400, unit: 'gram' },
