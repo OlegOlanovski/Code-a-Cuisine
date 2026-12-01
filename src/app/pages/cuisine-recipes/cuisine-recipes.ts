@@ -4,12 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Cuisine, Recipe } from '../../types/recipe.types';
 import { RecipesService } from '../../services/recipes.service';
-
-interface CuisineInfo {
-  name: string;
-  desktopImage: string;
-  mobileImage: string;
-}
+import { CuisineInfo, PaginationItem } from '../../types/cuisine-view.types';
 
 const CUISINES: Record<Cuisine, CuisineInfo> = {
   italian: {
@@ -89,48 +84,89 @@ export class CuisineRecipes {
   });
 
   /** Builds the compact pagination model, including ellipsis markers. */
-  protected readonly pageNumbers = computed<(number | 'ellipsis')[]>(() => {
-    const total = this.totalPages();
-    const current = this.currentPage();
-    const visiblePages = new Set([1, total, current - 1, current, current + 1]);
-
-    if (current <= 3) {
-      visiblePages.add(2);
-      visiblePages.add(3);
-    }
-
-    if (current >= total - 2) {
-      visiblePages.add(total - 2);
-      visiblePages.add(total - 1);
-    }
-
-    const sortedPages = [...visiblePages]
-      .filter((page) => page >= 1 && page <= total)
-      .sort((firstPage, secondPage) => firstPage - secondPage);
-
-    return sortedPages.flatMap((page, index) => {
-      const previousPage = sortedPages[index - 1];
-      return index > 0 && page - previousPage > 1 ? ['ellipsis', page] : [page];
-    });
-  });
+  protected readonly pageNumbers = computed<PaginationItem[]>(() =>
+    this.buildPageNumbers(this.totalPages(), this.currentPage()),
+  );
 
   /** Watches the selected cuisine and reloads its recipes when it changes. */
   constructor() {
-    effect(() => {
-      const cuisine = this.cuisine();
-      this.currentPage.set(1);
-      this.recipes.set([]);
-      this.errorMessage.set('');
+    effect(() => this.handleCuisineChange(this.cuisine()));
+  }
 
-      if (!cuisine) {
-        this.isLoading.set(false);
-        this.errorMessage.set('This cuisine could not be found.');
-        return;
-      }
+  /**
+   * Resets the page and loads recipes after a route change.
+   *
+   * @param cuisine - Cuisine resolved from the current route.
+   * @returns Nothing.
+   */
+  private handleCuisineChange(cuisine: Cuisine | null): void {
+    this.currentPage.set(1);
+    this.recipes.set([]);
+    this.errorMessage.set('');
+    if (!cuisine) {
+      this.isLoading.set(false);
+      this.errorMessage.set('This cuisine could not be found.');
+      return;
+    }
+    this.isLoading.set(true);
+    void this.loadRecipes(cuisine);
+  }
 
-      this.isLoading.set(true);
-      void this.loadRecipes(cuisine);
-    });
+  /**
+   * Builds visible page numbers and inserts gap markers.
+   *
+   * @param total - Total number of available pages.
+   * @param current - Currently active page.
+   * @returns Ordered page numbers and ellipsis markers.
+   */
+  private buildPageNumbers(total: number, current: number): PaginationItem[] {
+    return this.insertPageGaps(this.getVisiblePages(total, current));
+  }
+
+  /**
+   * Selects page numbers that should be visible around the current page.
+   *
+   * @param total - Total number of available pages.
+   * @param current - Currently active page.
+   * @returns Sorted valid page numbers.
+   */
+  private getVisiblePages(total: number, current: number): number[] {
+    const pages = new Set([1, total, current - 1, current, current + 1]);
+    this.addBoundaryPages(pages, total, current);
+    return [...pages]
+      .filter((page) => page >= 1 && page <= total)
+      .sort((first, second) => first - second);
+  }
+
+  /**
+   * Adds extra pages near the beginning and end of pagination.
+   *
+   * @param pages - Mutable collection of visible page numbers.
+   * @param total - Total number of available pages.
+   * @param current - Currently active page.
+   * @returns Nothing.
+   */
+  private addBoundaryPages(pages: Set<number>, total: number, current: number): void {
+    if (current <= 3) {
+      pages.add(2);
+      pages.add(3);
+    }
+    if (current >= total - 2) {
+      pages.add(total - 2);
+      pages.add(total - 1);
+    }
+  }
+
+  /**
+   * Inserts an ellipsis wherever consecutive page numbers have a gap.
+   *
+   * @param pages - Sorted visible page numbers.
+   * @returns Pagination items including ellipsis markers.
+   */
+  private insertPageGaps(pages: number[]): PaginationItem[] {
+    return pages.flatMap((page, index) =>
+      index > 0 && page - pages[index - 1] > 1 ? ['ellipsis', page] : [page],
+    );
   }
 
   /** Keeps pagination aligned with the mobile and desktop design variants. */
@@ -179,6 +215,7 @@ export class CuisineRecipes {
    * Loads recipes for the selected cuisine.
    *
    * @param cuisine - Cuisine used to filter the recipe collection.
+   * @returns A promise that resolves when loading is complete.
    */
   private async loadRecipes(cuisine: Cuisine): Promise<void> {
     try {
@@ -201,7 +238,11 @@ export class CuisineRecipes {
     return value.charAt(0).toUpperCase() + value.slice(1);
   }
 
-  /** Resolves the page size used by the active responsive layout. */
+  /**
+   * Resolves the page size used by the active responsive layout.
+   *
+   * @returns The number of recipes displayed on one page.
+   */
   private resolveItemsPerPage(): number {
     return typeof window !== 'undefined' && window.matchMedia('(max-width: 600px)').matches
       ? 9

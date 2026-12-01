@@ -2,10 +2,37 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Recipe } from '../../types/recipe.types';
 import { RecipesService } from '../../services/recipes.service';
+import { IngredientUnitConversion } from '../../types/ingredient.types';
 
-const GRAM_UNITS = new Set(['g', 'gram', 'grams', 'gramme', 'grammes']);
-const MILLILITER_UNITS = new Set(['ml', 'milliliter', 'milliliters', 'millilitre', 'millilitres']);
-const PIECE_UNITS = new Set(['piece', 'pieces', 'pc', 'pcs', 'stück', 'stueck']);
+const UNIT_CONVERSIONS: Readonly<Record<string, IngredientUnitConversion>> = {
+  g: { multiplier: 1, suffix: 'g' },
+  gram: { multiplier: 1, suffix: 'g' },
+  grams: { multiplier: 1, suffix: 'g' },
+  gramme: { multiplier: 1, suffix: 'g' },
+  grammes: { multiplier: 1, suffix: 'g' },
+  kg: { multiplier: 1000, suffix: 'g' },
+  kilogram: { multiplier: 1000, suffix: 'g' },
+  kilograms: { multiplier: 1000, suffix: 'g' },
+  ml: { multiplier: 1, suffix: 'ml' },
+  milliliter: { multiplier: 1, suffix: 'ml' },
+  milliliters: { multiplier: 1, suffix: 'ml' },
+  millilitre: { multiplier: 1, suffix: 'ml' },
+  millilitres: { multiplier: 1, suffix: 'ml' },
+  l: { multiplier: 1000, suffix: 'ml' },
+  liter: { multiplier: 1000, suffix: 'ml' },
+  litre: { multiplier: 1000, suffix: 'ml' },
+  tbsp: { multiplier: 15, suffix: 'ml' },
+  tablespoon: { multiplier: 15, suffix: 'ml' },
+  tsp: { multiplier: 5, suffix: 'ml' },
+  teaspoon: { multiplier: 5, suffix: 'ml' },
+  piece: { multiplier: 1, suffix: ' piece' },
+  pieces: { multiplier: 1, suffix: ' piece' },
+  pc: { multiplier: 1, suffix: ' piece' },
+  pcs: { multiplier: 1, suffix: ' piece' },
+  stück: { multiplier: 1, suffix: ' piece' },
+  stueck: { multiplier: 1, suffix: ' piece' },
+  '': { multiplier: 1, suffix: ' piece' },
+};
 
 @Component({
   selector: 'app-recipe-detail',
@@ -26,32 +53,62 @@ export class RecipeDetail implements OnInit {
   protected readonly ingredientsExpanded = signal(true);
   protected readonly directionsExpanded = signal(true);
 
-  /** Loads the recipe identified by the current route. */
+  /**
+   * Loads the recipe identified by the current route.
+   *
+   * @returns A promise that resolves when loading is complete.
+   */
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id');
-
     if (!id) {
-      this.errorMessage.set('Recipe ID is missing.');
-      this.isLoading.set(false);
+      this.handleMissingRecipeId();
       return;
     }
+    await this.loadRecipe(id);
+  }
 
+  /**
+   * Displays the missing route-parameter error.
+   *
+   * @returns Nothing.
+   */
+  private handleMissingRecipeId(): void {
+    this.errorMessage.set('Recipe ID is missing.');
+    this.isLoading.set(false);
+  }
+
+  /**
+   * Loads and applies a recipe from Firebase.
+   *
+   * @param id - Firebase ID of the requested recipe.
+   * @returns A promise that resolves when loading is complete.
+   */
+  private async loadRecipe(id: string): Promise<void> {
     try {
       const recipe = await this.recipesService.getById(id);
-
-      if (!recipe) {
-        this.errorMessage.set('Recipe not found.');
-        return;
-      }
-
-      this.recipe.set(recipe);
-      this.liked.set(localStorage.getItem(`liked-${id}`) === 'true');
+      this.applyLoadedRecipe(id, recipe);
     } catch (error) {
       console.error(error);
       this.errorMessage.set('Could not load the recipe.');
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  /**
+   * Stores a loaded recipe or displays its missing-record error.
+   *
+   * @param id - Firebase ID of the requested recipe.
+   * @param recipe - Loaded recipe, or `null` when it does not exist.
+   * @returns Nothing.
+   */
+  private applyLoadedRecipe(id: string, recipe: Recipe | null): void {
+    if (!recipe) {
+      this.errorMessage.set('Recipe not found.');
+      return;
+    }
+    this.recipe.set(recipe);
+    this.liked.set(localStorage.getItem(`liked-${id}`) === 'true');
   }
 
   /**
@@ -65,42 +122,11 @@ export class RecipeDetail implements OnInit {
     if (amount === null) {
       return '';
     }
-
     const normalizedUnit = unit.trim().toLowerCase();
-
-    if (GRAM_UNITS.has(normalizedUnit)) {
-      return `${this.formatNumber(amount)}g`;
-    }
-
-    if (
-      normalizedUnit === 'kg' ||
-      normalizedUnit === 'kilogram' ||
-      normalizedUnit === 'kilograms'
-    ) {
-      return `${this.formatNumber(amount * 1000)}g`;
-    }
-
-    if (MILLILITER_UNITS.has(normalizedUnit)) {
-      return `${this.formatNumber(amount)}ml`;
-    }
-
-    if (normalizedUnit === 'l' || normalizedUnit === 'liter' || normalizedUnit === 'litre') {
-      return `${this.formatNumber(amount * 1000)}ml`;
-    }
-
-    if (normalizedUnit === 'tbsp' || normalizedUnit === 'tablespoon') {
-      return `${this.formatNumber(amount * 15)}ml`;
-    }
-
-    if (normalizedUnit === 'tsp' || normalizedUnit === 'teaspoon') {
-      return `${this.formatNumber(amount * 5)}ml`;
-    }
-
-    if (PIECE_UNITS.has(normalizedUnit) || !normalizedUnit) {
-      return `${this.formatNumber(amount)} piece`;
-    }
-
-    return this.formatNumber(amount);
+    const conversion = UNIT_CONVERSIONS[normalizedUnit];
+    return conversion
+      ? `${this.formatNumber(amount * conversion.multiplier)}${conversion.suffix}`
+      : this.formatNumber(amount);
   }
 
   /**
@@ -165,21 +191,51 @@ export class RecipeDetail implements OnInit {
       : '/images/recipe-detail/heart.svg';
   }
 
-  /** Optimistically likes the current recipe and persists the updated count. */
+  /**
+   * Optimistically likes the current recipe and persists the updated count.
+   *
+   * @returns A promise that resolves after the like operation finishes.
+   */
   protected async likeRecipe(): Promise<void> {
     const recipe = this.recipe();
-
-    if (!recipe?.id || this.liked() || this.isLiking()) {
+    if (!this.canLikeRecipe(recipe)) {
       return;
     }
+    this.applyOptimisticLike(recipe);
+    await this.persistLike(recipe);
+  }
 
-    const previousLikes = recipe.likes;
+  /**
+   * Checks whether the current recipe can receive a like.
+   *
+   * @param recipe - Current recipe value.
+   * @returns `true` when the recipe has an ID and is not already being liked.
+   */
+  private canLikeRecipe(recipe: Recipe | null): recipe is Recipe & { id: string } {
+    return Boolean(recipe?.id) && !this.liked() && !this.isLiking();
+  }
+
+  /**
+   * Applies the immediate local state for a like action.
+   *
+   * @param recipe - Recipe receiving the optimistic like.
+   * @returns Nothing.
+   */
+  private applyOptimisticLike(recipe: Recipe & { id: string }): void {
     this.likeErrorMessage.set('');
     this.isLiking.set(true);
     this.liked.set(true);
-    this.recipe.set({ ...recipe, likes: previousLikes + 1 });
+    this.recipe.set({ ...recipe, likes: recipe.likes + 1 });
     localStorage.setItem(`liked-${recipe.id}`, 'true');
+  }
 
+  /**
+   * Persists a like and rolls back the optimistic state on failure.
+   *
+   * @param recipe - Recipe being liked.
+   * @returns A promise that resolves after persistence completes.
+   */
+  private async persistLike(recipe: Recipe & { id: string }): Promise<void> {
     try {
       const likes = await this.recipesService.likeRecipe(recipe.id);
       this.recipe.update((currentRecipe) =>
@@ -187,13 +243,23 @@ export class RecipeDetail implements OnInit {
       );
     } catch (error) {
       console.error(error);
-      this.recipe.set({ ...recipe, likes: previousLikes });
-      this.liked.set(false);
-      localStorage.removeItem(`liked-${recipe.id}`);
-      this.likeErrorMessage.set('Could not save your like. Please try again.');
+      this.rollbackLike(recipe);
     } finally {
       this.isLiking.set(false);
     }
+  }
+
+  /**
+   * Restores recipe state after a failed like request.
+   *
+   * @param recipe - Recipe state captured before the optimistic update.
+   * @returns Nothing.
+   */
+  private rollbackLike(recipe: Recipe & { id: string }): void {
+    this.recipe.set(recipe);
+    this.liked.set(false);
+    localStorage.removeItem(`liked-${recipe.id}`);
+    this.likeErrorMessage.set('Could not save your like. Please try again.');
   }
 
   /**

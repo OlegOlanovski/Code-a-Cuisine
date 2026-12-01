@@ -4,3 +4,9 @@ export interface Ingredient {
   quantity: number;
   unit: string;
 }
+
+/** Multiplier and suffix used to format a recipe ingredient amount. */
+export interface IngredientUnitConversion {
+  multiplier: number;
+  suffix: string;
+}

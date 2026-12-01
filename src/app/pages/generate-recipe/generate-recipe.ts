@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { findCatalogIngredient, INGREDIENT_SUGGESTIONS } from '../../data/ingredient-catalog';
 import { RecipeDraftService } from '../../services/recipe-draft.service';
+import { Ingredient } from '../../types/ingredient.types';
 
 @Component({
   selector: 'app-generate-recipe',
@@ -98,49 +99,87 @@ export class GenerateRecipe {
     this.isIngredientMenuOpen = false;
   }
 
-  /** Adds a valid ingredient or saves changes to the ingredient being edited. */
+  /**
+   * Adds a valid ingredient or saves changes to the ingredient being edited.
+   *
+   * @returns Nothing.
+   */
   protected addIngredient(): void {
-    const name = this.ingredientName.trim();
-
-    if (name && !this.hasOnlyEnglishCharacters(name)) {
-      this.ingredientError = 'Please enter the ingredient name in English.';
+    const ingredient = this.createIngredient();
+    if (!ingredient) {
       return;
     }
+    this.saveIngredient(ingredient);
+    this.resetIngredientForm();
+  }
 
+  /**
+   * Creates an ingredient from the current form values.
+   *
+   * @returns A validated ingredient, or `null` for incomplete input.
+   */
+  private createIngredient(): Ingredient | null {
+    const name = this.validateIngredientName(this.ingredientName.trim());
+    if (!name || this.quantity === null || this.quantity <= 0) {
+      return null;
+    }
+    return { name, quantity: this.quantity, unit: this.unit };
+  }
+
+  /**
+   * Validates and normalizes an entered ingredient name.
+   *
+   * @param name - Trimmed ingredient name entered by the user.
+   * @returns The catalog name, or `null` when the value is invalid.
+   */
+  private validateIngredientName(name: string): string | null {
     if (!name) {
-      return;
+      return null;
     }
-
+    if (!this.hasOnlyEnglishCharacters(name)) {
+      this.ingredientError = 'Please enter the ingredient name in English.';
+      return null;
+    }
     const catalogIngredient = findCatalogIngredient(name);
-
     if (!catalogIngredient) {
-      this.ingredientError = 'Please choose a valid ingredient from the suggestions.';
-      this.isIngredientMenuOpen = this.filteredIngredientSuggestions.length > 0;
-      return;
+      this.showUnknownIngredientError();
     }
+    return catalogIngredient;
+  }
 
-    if (this.quantity === null || this.quantity <= 0) {
-      return;
-    }
+  /**
+   * Displays the unknown-ingredient validation message.
+   *
+   * @returns Nothing.
+   */
+  private showUnknownIngredientError(): void {
+    this.ingredientError = 'Please choose a valid ingredient from the suggestions.';
+    this.isIngredientMenuOpen = this.filteredIngredientSuggestions.length > 0;
+  }
 
-    const ingredient = {
-      name: catalogIngredient,
-      quantity: this.quantity as number,
-      unit: this.unit,
-    };
-
-    if (this.editingIngredientIndex === null) {
+  /**
+   * Inserts a new ingredient or replaces the entry currently being edited.
+   *
+   * @param ingredient - Validated ingredient to store in the draft.
+   * @returns Nothing.
+   */
+  private saveIngredient(ingredient: Ingredient): void {
+    const editingIndex = this.editingIngredientIndex;
+    if (editingIndex === null) {
       this.ingredients.update((ingredients) => [ingredient, ...ingredients]);
-    } else {
-      const editingIndex = this.editingIngredientIndex;
-
-      this.ingredients.update((ingredients) =>
-        ingredients.map((currentIngredient, index) =>
-          index === editingIndex ? ingredient : currentIngredient,
-        ),
-      );
+      return;
     }
+    this.ingredients.update((ingredients) =>
+      ingredients.map((current, index) => (index === editingIndex ? ingredient : current)),
+    );
+  }
 
+  /**
+   * Clears the ingredient form after a successful save.
+   *
+   * @returns Nothing.
+   */
+  private resetIngredientForm(): void {
     this.ingredientName = '';
     this.ingredientError = '';
     this.quantity = null;

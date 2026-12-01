@@ -59,7 +59,7 @@ The application uses two different backend components:
 ### Suggested review flow
 
 1. Open the submitted Developer Akademie project URL and select **Get started**.
-2. Add at least one ingredient with a quantity and unit. For example, add `Pasta` with `200 gram` and `Tomato` with `150 gram`.
+2. Add at least two ingredients with a quantity and unit. For example, add `Pasta` with `200 gram` and `Tomato` with `150 gram`.
 3. Select **Next step**.
 4. Choose the portions, number of cooks, cooking time, cuisine, and diet preference.
 5. Select **Generate recipe** and wait for the AI workflow to return three suggestions.

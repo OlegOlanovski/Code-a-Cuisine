@@ -180,7 +180,7 @@
             aria-controls="directions-title"
             (click)="directionsExpanded.update((expanded) => !expanded)"
           >
-            {{ directionsExpanded() ? 'Hide ingredients' : 'Show ingredients' }}
+            {{ directionsExpanded() ? 'Hide directions' : 'Show directions' }}
             <span
               [class.section-toggle-arrow--down]="!directionsExpanded()"
               aria-hidden="true"

@@ -133,20 +133,29 @@ export class RecipeGeneratorService {
    */
   private async createQueueRequest(request: GenerateRecipeRequest): Promise<string> {
     const user = await this.firebaseAuth.getCurrentUser();
-    const queueRef = push(ref(database, 'generationRequests'));
+    return this.saveQueueRequest(user.uid, request);
+  }
 
+  /**
+   * Writes a pending generation request to Firebase.
+   *
+   * @param ownerId - Firebase ID of the anonymous request owner.
+   * @param request - Ingredients and preferences sent to n8n.
+   * @returns The Firebase ID assigned to the queue item.
+   * @throws When Firebase cannot create a queue ID.
+   */
+  private async saveQueueRequest(ownerId: string, request: GenerateRecipeRequest): Promise<string> {
+    const queueRef = push(ref(database, 'generationRequests'));
     if (!queueRef.key) {
       throw new Error('Firebase did not create a recipe request ID.');
     }
-
     await set(queueRef, {
-      ownerId: user.uid,
+      ownerId,
       status: 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       payload: request,
     });
-
     return queueRef.key;
   }
 }

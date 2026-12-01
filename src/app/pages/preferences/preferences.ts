@@ -4,7 +4,14 @@ import { LoadingScreen } from '../../components/loading-screen/loading-screen';
 import { RecipeDraftService } from '../../services/recipe-draft.service';
 import { QuotaService } from '../../services/quota.service';
 import { RecipeGeneratorService } from '../../services/recipe-generator.service';
+import { Ingredient } from '../../types/ingredient.types';
+import {
+  GenerateRecipeRequest,
+  GenerateRecipeResponse,
+  RecipeGenerationError,
+} from '../../types/recipe-generation.types';
 import { Cuisine, Diet, TimeCategory } from '../../types/recipe.types';
+
 @Component({
   selector: 'app-preferences',
   imports: [RouterLink, LoadingScreen],
@@ -101,78 +108,167 @@ export class Preferences implements OnInit {
     this.diet.set(value);
   }
 
-  /** Validates the draft and requests generated recipes. */
+  /**
+   * Validates the draft and requests generated recipes.
+   *
+   * @returns Nothing.
+   */
   protected generateRecipe(): void {
-    const quota = this.quotaStatus();
-
-    if (quota && !quota.canGenerate) {
-      this.generationErrorMessage.set(quota.message);
+    if (!this.isQuotaAvailable()) {
       return;
     }
-
     const missingPreferences = this.getMissingPreferences();
-
     if (missingPreferences.length > 0) {
-      this.generationErrorMessage.set(null);
-      this.errorPopupType.set('preferences');
-      this.missingPreferences.set(missingPreferences);
-      this.isErrorPopupOpen.set(true);
+      this.showMissingPreferences(missingPreferences);
       return;
     }
-
     if (!this.hasValidRecipeRequest()) {
-      this.generationErrorMessage.set(null);
-      this.errorPopupType.set('ingredients');
-      this.missingPreferences.set([]);
-      this.isErrorPopupOpen.set(true);
+      this.showIngredientError();
       return;
     }
+    this.startGeneration();
+  }
 
-    const timeCategory = (
-      this.cookingTime() === 'Complex' ? 'elaborate' : this.cookingTime().toLowerCase()
-    ) as TimeCategory;
+  /**
+   * Checks whether the current quota allows another request.
+   *
+   * @returns `true` when generation may continue.
+   */
+  private isQuotaAvailable(): boolean {
+    const quota = this.quotaStatus();
+    if (!quota || quota.canGenerate) {
+      return true;
+    }
+    this.generationErrorMessage.set(quota.message);
+    return false;
+  }
 
-    const diet = (this.diet() === 'No preferences' ? 'none' : this.diet().toLowerCase()) as Diet;
+  /**
+   * Displays the missing-preferences dialog.
+   *
+   * @param missingPreferences - Preference labels that still need a selection.
+   * @returns Nothing.
+   */
+  private showMissingPreferences(missingPreferences: string[]): void {
+    this.generationErrorMessage.set(null);
+    this.errorPopupType.set('preferences');
+    this.missingPreferences.set(missingPreferences);
+    this.isErrorPopupOpen.set(true);
+  }
 
+  /**
+   * Displays the invalid-ingredient dialog.
+   *
+   * @returns Nothing.
+   */
+  private showIngredientError(): void {
+    this.generationErrorMessage.set(null);
+    this.errorPopupType.set('ingredients');
+    this.missingPreferences.set([]);
+    this.isErrorPopupOpen.set(true);
+  }
+
+  /**
+   * Starts the recipe request and connects its result handlers.
+   *
+   * @returns Nothing.
+   */
+  private startGeneration(): void {
+    this.prepareGeneration();
+    this.recipeGenerator.generate(this.createGenerationRequest()).subscribe({
+      next: (response) => this.handleGenerationSuccess(response),
+      error: (error: RecipeGenerationError) => this.handleGenerationError(error),
+    });
+  }
+
+  /**
+   * Resets messages before a generation request starts.
+   *
+   * @returns Nothing.
+   */
+  private prepareGeneration(): void {
     this.generationErrorMessage.set(null);
     this.isErrorPopupOpen.set(false);
     this.isGenerating.set(true);
+  }
 
-    this.recipeGenerator
-      .generate({
-        ingredients: this.recipeDraft.ingredients(),
-        servings: this.portions(),
-        timeCategory,
-        cuisine: this.cuisine().toLowerCase() as Cuisine,
-        diet,
-        helperCount: this.cooks(),
-      })
-      .subscribe({
-        next: (response) => {
-          this.recipeGenerator.results.set(response.recipes);
-          this.quotaService.status.set(response.quota);
-          this.recipeDraft.reset();
-          this.router.navigate(['/results']);
-        },
-        error: (error) => {
-          console.error('Recipe generation failed:', error);
+  /**
+   * Builds the validated request sent to the generation service.
+   *
+   * @returns The current ingredients and selected recipe preferences.
+   */
+  private createGenerationRequest(): GenerateRecipeRequest {
+    return {
+      ingredients: this.recipeDraft.ingredients(),
+      servings: this.portions(),
+      timeCategory: this.resolveTimeCategory(),
+      cuisine: this.cuisine().toLowerCase() as Cuisine,
+      diet: this.resolveDiet(),
+      helperCount: this.cooks(),
+    };
+  }
 
-          const details = error?.error?.details;
-          const quota = error?.error?.quota;
+  /**
+   * Converts the selected cooking-time label to its request value.
+   *
+   * @returns The selected time category.
+   */
+  private resolveTimeCategory(): TimeCategory {
+    return this.cookingTime() === 'Complex'
+      ? 'elaborate'
+      : (this.cookingTime().toLowerCase() as TimeCategory);
+  }
 
-          if (quota) {
-            this.quotaService.status.set(quota);
-          }
+  /**
+   * Converts the selected diet label to its request value.
+   *
+   * @returns The selected diet.
+   */
+  private resolveDiet(): Diet {
+    return this.diet() === 'No preferences' ? 'none' : (this.diet().toLowerCase() as Diet);
+  }
 
-          const message =
-            error?.error?.message ??
-            (Array.isArray(details) ? details.join(' ') : null) ??
-            'We could not generate recipes. Please check that the processing workflow is running and try again.';
+  /**
+   * Stores successful results and opens the results page.
+   *
+   * @param response - Recipes and quota returned by the generation service.
+   * @returns Nothing.
+   */
+  private handleGenerationSuccess(response: GenerateRecipeResponse): void {
+    this.recipeGenerator.results.set(response.recipes);
+    this.quotaService.status.set(response.quota);
+    this.recipeDraft.reset();
+    void this.router.navigate(['/results']);
+  }
 
-          this.generationErrorMessage.set(message);
-          this.isGenerating.set(false);
-        },
-      });
+  /**
+   * Displays a failed generation request.
+   *
+   * @param error - Error returned by the generation service.
+   * @returns Nothing.
+   */
+  private handleGenerationError(error: RecipeGenerationError): void {
+    console.error('Recipe generation failed:', error);
+    const quota = error.error?.quota;
+    if (quota) {
+      this.quotaService.status.set(quota);
+    }
+    this.generationErrorMessage.set(this.getGenerationErrorMessage(error));
+    this.isGenerating.set(false);
+  }
+
+  /**
+   * Resolves the best user-facing message from a generation error.
+   *
+   * @param error - Error returned by the generation service.
+   * @returns A specific backend message or the default fallback.
+   */
+  private getGenerationErrorMessage(error: RecipeGenerationError): string {
+    return (
+      error.error?.message ??
+      error.error?.details?.join(' ') ??
+      'We could not generate recipes. Please check that the processing workflow is running and try again.'
+    );
   }
 
   /** Refreshes the quota without consuming a recipe generation. */
@@ -213,66 +309,98 @@ export class Preferences implements OnInit {
    * @returns `true` when all preferences and ingredient quantities are valid.
    */
   private hasValidRecipeRequest(): boolean {
-    const ingredients = this.recipeDraft.ingredients();
+    return this.hasValidCounters() && this.hasValidPreferences() && this.hasValidIngredients();
+  }
+
+  /**
+   * Validates the numeric portion and cook selections.
+   *
+   * @returns `true` when both counters contain supported values.
+   */
+  private hasValidCounters(): boolean {
     const portions = this.portions();
     const cooks = this.cooks();
+    return Number.isInteger(portions) && portions >= 1 && Number.isInteger(cooks) && cooks >= 1;
+  }
 
+  /**
+   * Validates all selected recipe preferences.
+   *
+   * @returns `true` when every preference contains a supported option.
+   */
+  private hasValidPreferences(): boolean {
+    const hasCookingTime = this.cookingTimes.some((item) => item.label === this.cookingTime());
+    return (
+      hasCookingTime && this.cuisines.includes(this.cuisine()) && this.diets.includes(this.diet())
+    );
+  }
+
+  /**
+   * Validates ingredient entries and their total quantity.
+   *
+   * @returns `true` when enough valid ingredients are available.
+   */
+  private hasValidIngredients(): boolean {
+    const ingredients = this.recipeDraft.ingredients();
     if (
       ingredients.length < this.minimumIngredientCount ||
-      !Number.isInteger(portions) ||
-      portions < 1 ||
-      !Number.isInteger(cooks) ||
-      cooks < 1 ||
-      !this.cookingTimes.some((option) => option.label === this.cookingTime()) ||
-      !this.cuisines.includes(this.cuisine()) ||
-      !this.diets.includes(this.diet())
+      !ingredients.every(this.isIngredientValid)
     ) {
       return false;
     }
-
-    const totalAvailableAmount = ingredients.reduce((total, ingredient) => {
-      if (
-        !ingredient.name.trim() ||
-        !Number.isFinite(ingredient.quantity) ||
-        ingredient.quantity <= 0
-      ) {
-        return Number.NaN;
-      }
-
-      if (ingredient.unit === 'piece') {
-        return total + ingredient.quantity * 100;
-      }
-
-      if (ingredient.unit === 'gram' || ingredient.unit === 'ml') {
-        return total + ingredient.quantity;
-      }
-
-      return Number.NaN;
-    }, 0);
-
-    return totalAvailableAmount >= portions * this.minimumAmountPerPortion;
+    const total = ingredients.reduce((sum, item) => sum + this.getIngredientAmount(item), 0);
+    return total >= this.portions() * this.minimumAmountPerPortion;
   }
 
-  /** Returns the labels of preference groups that still require a selection. */
+  /**
+   * Checks the required fields of one ingredient.
+   *
+   * @param ingredient - Ingredient entry to validate.
+   * @returns `true` when its name and quantity are valid.
+   */
+  private readonly isIngredientValid = (ingredient: Ingredient): boolean => {
+    return (
+      Boolean(ingredient.name.trim()) &&
+      Number.isFinite(ingredient.quantity) &&
+      ingredient.quantity > 0
+    );
+  };
+
+  /**
+   * Converts an ingredient quantity to its validation weight.
+   *
+   * @param ingredient - Ingredient whose amount is converted.
+   * @returns The comparable amount or `NaN` for an unsupported unit.
+   */
+  private getIngredientAmount(ingredient: Ingredient): number {
+    if (ingredient.unit === 'piece') {
+      return ingredient.quantity * 100;
+    }
+    return ingredient.unit === 'gram' || ingredient.unit === 'ml'
+      ? ingredient.quantity
+      : Number.NaN;
+  }
+
+  /**
+   * Returns the labels of preference groups that still require a selection.
+   *
+   * @returns Missing preference labels in display order.
+   */
   private getMissingPreferences(): string[] {
-    const missingPreferences: string[] = [];
-
-    if (!this.cookingTimes.some((option) => option.label === this.cookingTime())) {
-      missingPreferences.push('Cooking time');
-    }
-
-    if (!this.cuisines.includes(this.cuisine())) {
-      missingPreferences.push('Cuisine');
-    }
-
-    if (!this.diets.includes(this.diet())) {
-      missingPreferences.push('Diet preferences');
-    }
-
-    return missingPreferences;
+    const checks: Array<[boolean, string]> = [
+      [!this.cookingTimes.some((item) => item.label === this.cookingTime()), 'Cooking time'],
+      [!this.cuisines.includes(this.cuisine()), 'Cuisine'],
+      [!this.diets.includes(this.diet()), 'Diet preferences'],
+    ];
+    return checks.filter(([missing]) => missing).map(([, label]) => label);
   }
 
-  /** Formats a list using natural English conjunctions. */
+  /**
+   * Formats a list using natural English conjunctions.
+   *
+   * @param values - Labels to combine into one sentence fragment.
+   * @returns The labels separated by commas and a final `and`.
+   */
   private formatList(values: string[]): string {
     if (values.length <= 1) {
       return values[0] ?? '';

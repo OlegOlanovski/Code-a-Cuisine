@@ -2,13 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Recipe } from '../../types/recipe.types';
 import { RecipesService } from '../../services/recipes.service';
-
-interface CuisineCard {
-  name: string;
-  emoji: string;
-  image: string;
-  slug: string;
-}
+import { CuisineCard } from '../../types/cuisine-view.types';
 
 @Component({
   selector: 'app-cookbook',
@@ -62,7 +56,11 @@ export class Cookbook implements OnInit {
     },
   ];
 
-  /** Loads the most-liked recipes shown on the cookbook page. */
+  /**
+   * Loads the most-liked recipes shown on the cookbook page.
+   *
+   * @returns A promise that resolves when loading is complete.
+   */
   async ngOnInit(): Promise<void> {
     try {
       this.mostLiked.set(await this.recipesService.getMostLiked(3));

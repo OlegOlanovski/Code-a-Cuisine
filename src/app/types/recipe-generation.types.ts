@@ -17,6 +17,15 @@ export interface GenerateRecipeResponse {
   quota: QuotaStatus;
 }
 
+/** Error details returned by the Firebase generation queue. */
+export interface RecipeGenerationError {
+  error?: {
+    details?: string[];
+    message?: string;
+    quota?: QuotaStatus;
+  };
+}
+
 /** Current usage and availability of the shared recipe quota. */
 export interface QuotaStatus {
   date: string;
