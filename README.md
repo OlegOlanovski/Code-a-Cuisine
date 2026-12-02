@@ -229,9 +229,12 @@ The n8n Error Trigger only runs for automatic or production executions, not manu
 
 ```text
 src/app/                    Angular application
-src/app/pages/              Application pages
+src/app/components/pages/   Routed page components
+src/app/components/shared/  Reusable interface components
+src/app/data/               Shared cuisine, preference, and ingredient data
 src/app/services/           Firebase and recipe-generation services
 src/app/types/              Shared recipe, ingredient, generation, and quota types
+src/app/utils/              Pure recipe-request helpers
 public/                     Images, icons, and loading animation
 n8n/code-a-cuisine.json     Exported n8n workflow
 n8n/*-rules-snippet.json    Firebase queue and quota rule fragments

@@ -1,8 +1,8 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Recipe } from '../../types/recipe.types';
-import { RecipesService } from '../../services/recipes.service';
-import { IngredientUnitConversion } from '../../types/ingredient.types';
+import { RecipesService } from '../../../services/recipes.service';
+import { IngredientUnitConversion } from '../../../types/ingredient.types';
+import { Recipe } from '../../../types/recipe.types';
 
 const UNIT_CONVERSIONS: Readonly<Record<string, IngredientUnitConversion>> = {
   g: { multiplier: 1, suffix: 'g' },

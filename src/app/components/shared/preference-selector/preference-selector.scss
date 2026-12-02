@@ -1,0 +1,134 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.preference-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+
+  h2 {
+    display: flex;
+    margin: 0;
+    align-items: center;
+    gap: 6px;
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 30px;
+  }
+}
+
+.section-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+.time-options,
+.tag-options {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.time-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+
+  > span {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 10px;
+  }
+}
+
+.time-option button,
+.tag-options button {
+  min-height: 28px;
+  padding: 4px 12px;
+  color: var(--middle-green);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  background: var(--cream);
+  border: 0;
+  border-radius: 999px;
+  transition:
+    color 160ms ease,
+    background 160ms ease;
+
+  &:hover,
+  &.is-selected {
+    color: var(--cream);
+    background: var(--olive-green);
+  }
+}
+
+@media (max-width: 760px) {
+  .preference-section h2 {
+    gap: 2px;
+    font-weight: 600;
+  }
+
+  .cooking-time-section {
+    width: 311px;
+    max-width: calc(100% + 19px);
+  }
+
+  .time-options {
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .tag-options {
+    width: 300px;
+    max-width: calc(100% + 8px);
+    gap: 16px;
+  }
+}
+
+@media (max-width: 340px) {
+  .cooking-time-section,
+  .tag-options {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .time-options {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .time-option {
+    min-width: 0;
+    gap: 8px;
+
+    button {
+      width: 100%;
+      min-width: 0;
+      padding: 4px;
+      font-size: 18px;
+    }
+
+    > span {
+      font-size: 14px;
+      line-height: 15px;
+      white-space: nowrap;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-option button,
+  .tag-options button {
+    transition: none;
+  }
+}

@@ -2,11 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { NEVER, of } from 'rxjs';
-import { QuotaService } from '../../services/quota.service';
-import { RecipeDraftService } from '../../services/recipe-draft.service';
-import { RecipeGeneratorService } from '../../services/recipe-generator.service';
-import { QuotaStatus } from '../../types/recipe-generation.types';
-import { Recipe } from '../../types/recipe.types';
+import { QuotaService } from '../../../services/quota.service';
+import { RecipeDraftService } from '../../../services/recipe-draft.service';
+import { RecipeGeneratorService } from '../../../services/recipe-generator.service';
+import { QuotaStatus } from '../../../types/recipe-generation.types';
+import { Recipe } from '../../../types/recipe.types';
 import { Preferences } from './preferences';
 
 const availableQuota: QuotaStatus = {

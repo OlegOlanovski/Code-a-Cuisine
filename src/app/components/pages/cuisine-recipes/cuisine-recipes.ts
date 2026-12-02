@@ -2,42 +2,10 @@ import { Component, computed, effect, HostListener, inject, signal } from '@angu
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { Cuisine, Recipe } from '../../types/recipe.types';
-import { RecipesService } from '../../services/recipes.service';
-import { CuisineInfo, PaginationItem } from '../../types/cuisine-view.types';
-
-const CUISINES: Record<Cuisine, CuisineInfo> = {
-  italian: {
-    name: 'Italian cuisine',
-    desktopImage: '/images/cuisine/italian.png',
-    mobileImage: '/images/cuisine/italian-mobile.png',
-  },
-  german: {
-    name: 'German cuisine',
-    desktopImage: '/images/cuisine/german.png',
-    mobileImage: '/images/cuisine/german-mobile.png',
-  },
-  japanese: {
-    name: 'Japanese cuisine',
-    desktopImage: '/images/cuisine/japanese.png',
-    mobileImage: '/images/cuisine/japanese-mobile.png',
-  },
-  gourmet: {
-    name: 'Gourmet cuisine',
-    desktopImage: '/images/cuisine/gourmet.png',
-    mobileImage: '/images/cuisine/gourmet-mobile.png',
-  },
-  indian: {
-    name: 'Indian cuisine',
-    desktopImage: '/images/cuisine/indian.png',
-    mobileImage: '/images/cuisine/indian-mobile.png',
-  },
-  fusion: {
-    name: 'Fusion cuisine',
-    desktopImage: '/images/cuisine/fusion.png',
-    mobileImage: '/images/cuisine/fusion-mobile.png',
-  },
-};
+import { CUISINES } from '../../../data/cuisines';
+import { RecipesService } from '../../../services/recipes.service';
+import { PaginationItem } from '../../../types/cuisine-view.types';
+import { Cuisine, Recipe } from '../../../types/recipe.types';
 
 @Component({
   selector: 'app-cuisine-recipes',

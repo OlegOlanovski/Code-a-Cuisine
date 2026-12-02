@@ -1,0 +1,111 @@
+@if (preferences.isGenerating()) {
+  <app-loading-screen />
+} @else {
+  <div class="preferences-page">
+    <header class="preferences-header">
+      <a class="preferences-logo" routerLink="/" aria-label="Code à Cuisine home">
+        <img src="/images/logo.png" alt="Code à Cuisine" />
+      </a>
+
+      <a class="back-link" routerLink="/generate-recipe">
+        <span aria-hidden="true">←</span>
+        Ingredients
+      </a>
+    </header>
+
+    <main class="preferences-main">
+      <h1>Choose your preferences</h1>
+
+      <section class="preferences-content" aria-label="Recipe preferences">
+        <div class="counter-grid">
+          <app-preference-counter
+            title="How many portions you need?"
+            controlName="portions"
+            singularLabel="Portion"
+            pluralLabel="Portions"
+            [value]="preferences.portions()"
+            (adjustment)="preferences.changePortions($event)"
+          />
+
+          <app-preference-counter
+            title="How many are cooking?"
+            controlName="cooks"
+            singularLabel="Person"
+            pluralLabel="People"
+            [value]="preferences.cooks()"
+            (adjustment)="preferences.changeCooks($event)"
+          />
+        </div>
+
+        <div class="preferences-card">
+          <app-preference-selector
+            title="Cooking time:"
+            icon="time"
+            [options]="preferences.cookingTimeOptions"
+            [selectedValue]="preferences.cookingTime()"
+            (selectedValueChange)="preferences.selectCookingTime($event)"
+          />
+
+          <app-preference-selector
+            title="Cuisine"
+            icon="cuisine"
+            [options]="preferences.cuisineOptions"
+            [selectedValue]="preferences.cuisine()"
+            (selectedValueChange)="preferences.selectCuisine($event)"
+          />
+
+          <app-preference-selector
+            title="Diet preferences"
+            icon="diet"
+            [options]="preferences.dietOptions"
+            [selectedValue]="preferences.diet()"
+            (selectedValueChange)="preferences.selectDiet($event)"
+          />
+        </div>
+      </section>
+
+      <div class="generate-action">
+        <button class="generate-button" type="button" (click)="preferences.generateRecipe()">
+          Generate recipe
+        </button>
+
+        <aside class="quota-summary" aria-live="polite">
+          @if (preferences.isQuotaLoading()) {
+            <span>Checking recipe availability…</span>
+          } @else if (preferences.quotaStatus(); as quota) {
+            <span>Recipes left today: {{ quota.remainingRecipes }}</span>
+          } @else {
+            <button type="button" (click)="preferences.refreshQuotaStatus()">
+              Check recipe availability
+            </button>
+          }
+        </aside>
+      </div>
+    </main>
+
+    @if (preferences.isRequestErrorOpen()) {
+      @let dialog = preferences.requestErrorDialog();
+      <app-error-dialog
+        dialogId="recipe-error"
+        [title]="dialog.title"
+        [description]="dialog.description"
+        [actionLabel]="dialog.actionLabel"
+        [actionRoute]="dialog.actionRoute"
+        (closed)="preferences.closeRequestError()"
+        (actionTriggered)="preferences.closeRequestError()"
+      />
+    }
+
+    @if (preferences.generationErrorMessage(); as message) {
+      <app-error-dialog
+        dialogId="generation-error"
+        title="Recipe generation failed"
+        [description]="message"
+        actionLabel="Try again"
+        [generationError]="true"
+        (closed)="preferences.closeGenerationError()"
+        (actionTriggered)="preferences.generateRecipe()"
+      />
+    }
+  </div>
+}

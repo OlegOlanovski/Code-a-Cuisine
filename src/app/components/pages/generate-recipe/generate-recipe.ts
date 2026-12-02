@@ -1,9 +1,9 @@
 import { Component, HostListener, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { findCatalogIngredient, INGREDIENT_SUGGESTIONS } from '../../data/ingredient-catalog';
-import { RecipeDraftService } from '../../services/recipe-draft.service';
-import { Ingredient } from '../../types/ingredient.types';
+import { findCatalogIngredient, INGREDIENT_SUGGESTIONS } from '../../../data/ingredient-catalog';
+import { RecipeDraftService } from '../../../services/recipe-draft.service';
+import { Ingredient } from '../../../types/ingredient.types';
 
 @Component({
   selector: 'app-generate-recipe',

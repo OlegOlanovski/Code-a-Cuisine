@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { findCatalogIngredient } from '../../data/ingredient-catalog';
-import { RecipeDraftService } from '../../services/recipe-draft.service';
+import { findCatalogIngredient } from '../../../data/ingredient-catalog';
+import { RecipeDraftService } from '../../../services/recipe-draft.service';
 import { GenerateRecipe } from './generate-recipe';
 
 describe('GenerateRecipe', () => {

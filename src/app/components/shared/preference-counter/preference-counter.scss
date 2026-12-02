@@ -1,0 +1,77 @@
+:host {
+  display: block;
+}
+
+.counter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+}
+
+.counter-control {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 20px;
+
+  button {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    color: var(--dark-green);
+    font-size: 22px;
+    font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+
+    &::before {
+      position: absolute;
+      display: inline-flex;
+      width: 16px;
+      height: 16px;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid currentColor;
+      border-radius: 2px;
+      content: '';
+    }
+  }
+
+  output {
+    display: inline-flex;
+    min-width: 22px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px 1px;
+    background: rgb(57 96 57 / 20%);
+  }
+}
+
+@media (max-width: 760px) {
+  .counter-group {
+    gap: 8px;
+
+    h2 {
+      font-size: 16px;
+    }
+  }
+
+  .counter-control > span {
+    font-size: 18px;
+  }
+}

@@ -1,0 +1,14 @@
+<div class="counter-group">
+  <h2>{{ title() }}</h2>
+
+  <div class="counter-control">
+    <button type="button" (click)="change(-1)" [attr.aria-label]="'Decrease ' + controlName()">
+      −
+    </button>
+    <output>{{ value() }}</output>
+    <span>{{ displayLabel() }}</span>
+    <button type="button" (click)="change(1)" [attr.aria-label]="'Increase ' + controlName()">
+      +
+    </button>
+  </div>
+</div>
