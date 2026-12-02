@@ -27,6 +27,22 @@ describe('GenerateRecipe', () => {
     expect(menu?.querySelectorAll('[role="option"]')).toHaveLength(3);
   });
 
+  it('uses singular and plural unit labels based on the quantity', () => {
+    const fixture = TestBed.createComponent(GenerateRecipe);
+    const component = fixture.componentInstance as unknown as {
+      quantity: number | null;
+      unitLabel: (unit: string) => string;
+    };
+
+    component.quantity = 1;
+    expect(component.unitLabel('piece')).toBe('piece');
+    expect(component.unitLabel('gram')).toBe('gram');
+
+    component.quantity = 20;
+    expect(component.unitLabel('piece')).toBe('pieces');
+    expect(component.unitLabel('gram')).toBe('grams');
+  });
+
   it('rejects text that is not a known ingredient', () => {
     const fixture = TestBed.createComponent(GenerateRecipe);
     fixture.detectChanges();

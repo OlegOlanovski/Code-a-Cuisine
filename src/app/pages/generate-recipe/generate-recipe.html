@@ -87,7 +87,7 @@
                 [attr.aria-expanded]="isUnitMenuOpen"
                 (click)="toggleUnitMenu($event)"
               >
-                <span>{{ unit }}</span>
+                <span>{{ unitLabel(unit) }}</span>
                 <span class="measurement-arrow" aria-hidden="true"></span>
               </button>
 
@@ -101,7 +101,7 @@
                         [attr.aria-selected]="unit === unitOption"
                         (click)="selectUnit(unitOption, $event)"
                       >
-                        {{ unitOption }}
+                        {{ unitLabel(unitOption) }}
                       </button>
                     </li>
                   }

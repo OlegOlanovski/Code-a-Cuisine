@@ -88,6 +88,7 @@
   padding: 25px 30px;
   grid-template-columns: 300px 185px;
   gap: 32px;
+  transition: min-height 180ms ease;
 }
 
 .ingredient-card--autocomplete {
@@ -194,11 +195,11 @@
   display: flex;
   width: 185px;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .quantity-input {
-  width: 61px;
+  width: 55px;
   padding: 0;
   appearance: textfield;
   text-align: center;
@@ -213,8 +214,8 @@
 .measurement-control {
   position: relative;
   z-index: 10;
-  flex: 0 0 72px;
-  width: 72px;
+  flex: 0 0 86px;
+  width: 86px;
   height: 36px;
 }
 
@@ -257,11 +258,9 @@
   z-index: 20;
   display: flex;
   width: 51px;
-  height: auto;
   margin: 0;
   padding: 0;
   flex-direction: column;
-  align-items: stretch;
   gap: 0;
   background: transparent;
   list-style: none;
@@ -330,12 +329,6 @@
     font-size: 20px;
     font-weight: 500;
     line-height: 20px;
-  }
-
-  .empty-list {
-    margin: 0;
-    color: rgb(16 49 11 / 55%);
-    font-size: 16px;
   }
 
   ul {
@@ -570,8 +563,6 @@
   }
 
   .quantity-input {
-    width: 61px;
-
     &::placeholder {
       color: var(--dark-green);
       opacity: 0.3;
@@ -591,7 +582,7 @@
   }
 
   .ingredients-card {
-    min-height: 130px;
+    min-height: 230px;
     padding: 24px 16px;
 
     h2 {
@@ -614,5 +605,12 @@
     span {
       display: none;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ingredient-card,
+  .measurement-arrow {
+    transition: none;
   }
 }

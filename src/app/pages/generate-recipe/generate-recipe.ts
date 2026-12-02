@@ -244,6 +244,23 @@ export class GenerateRecipe {
   }
 
   /**
+   * Builds a singular or plural display label for an ingredient unit.
+   *
+   * @param unit - Stored unit value.
+   * @returns A quantity-aware unit label.
+   */
+  protected unitLabel(unit: string): string {
+    const isPlural = this.quantity !== null && this.quantity !== 1;
+    if (unit === 'piece') {
+      return isPlural ? 'pieces' : 'piece';
+    }
+    if (unit === 'gram') {
+      return isPlural ? 'grams' : 'gram';
+    }
+    return unit;
+  }
+
+  /**
    * Checks whether an ingredient name contains only supported English characters.
    *
    * @param value - Ingredient name to validate.
