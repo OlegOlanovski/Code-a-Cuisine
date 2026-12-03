@@ -34,11 +34,3 @@ export function createIngredient(
 export function unitAbbreviation(unit: string): string {
   return unit === 'gram' ? 'g' : unit === 'piece' ? '' : unit;
 }
-
-/** Builds a singular or plural display label for an ingredient unit. */
-export function unitLabel(unit: string, quantity: number | null): string {
-  const isPlural = quantity !== null && quantity !== 1;
-  if (unit === 'piece') return isPlural ? 'pieces' : 'piece';
-  if (unit === 'gram') return isPlural ? 'grams' : 'gram';
-  return unit;
-}

@@ -1,7 +1,6 @@
 import { Component, HostListener, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { INGREDIENT_SUGGESTIONS } from '../../../data/ingredient-catalog';
 import { RecipeDraftService } from '../../../services/recipe-draft.service';
 import { Ingredient } from '../../../types/ingredient.types';
 import {
@@ -9,7 +8,6 @@ import {
   filterIngredientSuggestions,
   hasOnlyEnglishCharacters,
   unitAbbreviation,
-  unitLabel,
 } from '../../../utils/ingredient-form.utils';
 
 @Component({
@@ -26,7 +24,6 @@ export class GenerateRecipe {
   protected quantity: number | null = null;
   protected unit = 'gram';
   protected readonly units = ['piece', 'ml', 'gram'];
-  protected readonly ingredientSuggestions = INGREDIENT_SUGGESTIONS;
   protected isUnitMenuOpen = false;
   protected isIngredientMenuOpen = false;
   protected editingIngredientIndex: number | null = null;
@@ -156,10 +153,5 @@ export class GenerateRecipe {
   /** Converts a stored unit to its display abbreviation. */
   protected unitAbbreviation(unit: string): string {
     return unitAbbreviation(unit);
-  }
-
-  /** Builds a quantity-aware unit label. */
-  protected unitLabel(unit: string): string {
-    return unitLabel(unit, this.quantity);
   }
 }

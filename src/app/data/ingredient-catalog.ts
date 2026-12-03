@@ -197,11 +197,10 @@ export const INGREDIENT_ALIASES: Readonly<Record<string, CatalogIngredient>> = {
   Walnuts: 'Walnut',
 };
 
-/** Search terms shown only when they match the text currently being entered. */
-export const INGREDIENT_SUGGESTIONS = [
-  ...INGREDIENT_CATALOG,
-  ...Object.keys(INGREDIENT_ALIASES),
-].sort((first, second) => first.localeCompare(second, 'en-US'));
+/** Canonical ingredient names shown in autocomplete. */
+export const INGREDIENT_SUGGESTIONS = [...INGREDIENT_CATALOG].sort((first, second) =>
+  first.localeCompare(second, 'en-US'),
+);
 
 const ingredientByNormalizedName = new Map<string, CatalogIngredient>([
   ...INGREDIENT_CATALOG.map(

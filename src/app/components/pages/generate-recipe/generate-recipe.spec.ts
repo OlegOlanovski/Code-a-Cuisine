@@ -27,20 +27,20 @@ describe('GenerateRecipe', () => {
     expect(menu?.querySelectorAll('[role="option"]')).toHaveLength(3);
   });
 
-  it('uses singular and plural unit labels based on the quantity', () => {
+  it('keeps unit labels unchanged for every quantity', () => {
     const fixture = TestBed.createComponent(GenerateRecipe);
     const component = fixture.componentInstance as unknown as {
       quantity: number | null;
-      unitLabel: (unit: string) => string;
+      unit: string;
     };
 
-    component.quantity = 1;
-    expect(component.unitLabel('piece')).toBe('piece');
-    expect(component.unitLabel('gram')).toBe('gram');
-
     component.quantity = 20;
-    expect(component.unitLabel('piece')).toBe('pieces');
-    expect(component.unitLabel('gram')).toBe('grams');
+    component.unit = 'piece';
+    fixture.detectChanges();
+
+    const unitButton = fixture.nativeElement.querySelector('.measurement-button');
+    expect(unitButton.textContent.trim()).toContain('piece');
+    expect(unitButton.textContent.trim()).not.toContain('pieces');
   });
 
   it('rejects text that is not a known ingredient', () => {
@@ -103,18 +103,17 @@ describe('GenerateRecipe', () => {
     expect(findCatalogIngredient('tomatoes')).toBe('Tomato');
   });
 
-  it('includes aliases in autocomplete without showing more than three suggestions', () => {
+  it('shows canonical autocomplete values without plural aliases', () => {
     const fixture = TestBed.createComponent(GenerateRecipe);
     const component = fixture.componentInstance as unknown as {
       ingredientName: string;
       filteredIngredientSuggestions: string[];
     };
 
-    component.ingredientName = 'm';
+    component.ingredientName = 'egg';
     expect(component.filteredIngredientSuggestions.length).toBeLessThanOrEqual(3);
-
-    component.ingredientName = 'cour';
-    expect(component.filteredIngredientSuggestions).toEqual(['Courgette']);
+    expect(component.filteredIngredientSuggestions).toEqual(['Egg', 'Eggplant']);
+    expect(component.filteredIngredientSuggestions).not.toContain('Eggs');
   });
 
   it('enables the next step only after two ingredients are added', () => {
