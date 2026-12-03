@@ -270,14 +270,8 @@ assert.equal(nodes.get('AI Agent')?.onError, 'continueErrorOutput');
 assert.equal(nodes.get('AI Agent')?.parameters?.hasOutputParser, true);
 assert.match(nodes.get('AI Agent')?.parameters?.text ?? '', /exclusively in English/);
 assert.match(nodes.get('AI Agent')?.parameters?.text ?? '', /Calculator tool exactly once/);
-assert.equal(
-  workflow.connections['AI Agent'].main[0][0].node,
-  'Split Out',
-);
-assert.equal(
-  workflow.connections['AI Agent'].main[1][0].node,
-  'Build Queue Generation Error',
-);
+assert.equal(workflow.connections['AI Agent'].main[0][0].node, 'Split Out');
+assert.equal(workflow.connections['AI Agent'].main[1][0].node, 'Build Queue Generation Error');
 assert.equal(
   workflow.connections['Google Gemini Chat Model'].ai_languageModel[0][0].node,
   'AI Agent',
@@ -288,10 +282,7 @@ assert.equal(
   'AI Agent',
 );
 assert.equal(nodes.get('Split Out')?.parameters?.fieldToSplitOut, 'output.recipes');
-assert.equal(
-  nodes.get('Split Out')?.parameters?.options?.destinationFieldName,
-  'recipe',
-);
+assert.equal(nodes.get('Split Out')?.parameters?.options?.destinationFieldName, 'recipe');
 assert.equal(workflow.connections['Split Out'].main[0][0].node, 'Edit Fields');
 assert.equal(workflow.connections['Edit Fields'].main[0][0].node, 'Combine Token and Recipe');
 

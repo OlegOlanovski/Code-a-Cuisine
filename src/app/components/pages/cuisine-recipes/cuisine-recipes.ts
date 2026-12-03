@@ -6,6 +6,8 @@ import { CUISINES } from '../../../data/cuisines';
 import { RecipesService } from '../../../services/recipes.service';
 import { PaginationItem } from '../../../types/cuisine-view.types';
 import { Cuisine, Recipe } from '../../../types/recipe.types';
+import { buildPageNumbers } from '../../../utils/pagination.utils';
+import { recipeTags } from '../../../utils/recipe-display.utils';
 
 @Component({
   selector: 'app-cuisine-recipes',
@@ -22,6 +24,7 @@ export class CuisineRecipes {
   protected readonly isLoading = signal(true);
   protected readonly errorMessage = signal('');
   protected readonly currentPage = signal(1);
+  protected readonly displayTags = recipeTags;
 
   private readonly cuisineSlug = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('cuisine') ?? '')),
@@ -53,7 +56,7 @@ export class CuisineRecipes {
 
   /** Builds the compact pagination model, including ellipsis markers. */
   protected readonly pageNumbers = computed<PaginationItem[]>(() =>
-    this.buildPageNumbers(this.totalPages(), this.currentPage()),
+    buildPageNumbers(this.totalPages(), this.currentPage()),
   );
 
   /** Watches the selected cuisine and reloads its recipes when it changes. */
@@ -80,63 +83,6 @@ export class CuisineRecipes {
     void this.loadRecipes(cuisine);
   }
 
-  /**
-   * Builds visible page numbers and inserts gap markers.
-   *
-   * @param total - Total number of available pages.
-   * @param current - Currently active page.
-   * @returns Ordered page numbers and ellipsis markers.
-   */
-  private buildPageNumbers(total: number, current: number): PaginationItem[] {
-    return this.insertPageGaps(this.getVisiblePages(total, current));
-  }
-
-  /**
-   * Selects page numbers that should be visible around the current page.
-   *
-   * @param total - Total number of available pages.
-   * @param current - Currently active page.
-   * @returns Sorted valid page numbers.
-   */
-  private getVisiblePages(total: number, current: number): number[] {
-    const pages = new Set([1, total, current - 1, current, current + 1]);
-    this.addBoundaryPages(pages, total, current);
-    return [...pages]
-      .filter((page) => page >= 1 && page <= total)
-      .sort((first, second) => first - second);
-  }
-
-  /**
-   * Adds extra pages near the beginning and end of pagination.
-   *
-   * @param pages - Mutable collection of visible page numbers.
-   * @param total - Total number of available pages.
-   * @param current - Currently active page.
-   * @returns Nothing.
-   */
-  private addBoundaryPages(pages: Set<number>, total: number, current: number): void {
-    if (current <= 3) {
-      pages.add(2);
-      pages.add(3);
-    }
-    if (current >= total - 2) {
-      pages.add(total - 2);
-      pages.add(total - 1);
-    }
-  }
-
-  /**
-   * Inserts an ellipsis wherever consecutive page numbers have a gap.
-   *
-   * @param pages - Sorted visible page numbers.
-   * @returns Pagination items including ellipsis markers.
-   */
-  private insertPageGaps(pages: number[]): PaginationItem[] {
-    return pages.flatMap((page, index) =>
-      index > 0 && page - pages[index - 1] > 1 ? ['ellipsis', page] : [page],
-    );
-  }
-
   /** Keeps pagination aligned with the mobile and desktop design variants. */
   @HostListener('window:resize')
   protected updateItemsPerPage(): void {
@@ -146,23 +92,6 @@ export class CuisineRecipes {
       this.itemsPerPage.set(nextItemsPerPage);
       this.currentPage.set(1);
     }
-  }
-
-  /**
-   * Builds the labels displayed on a recipe card.
-   *
-   * @param recipe - Recipe whose metadata is displayed.
-   * @returns Diet and time-category labels for the card.
-   */
-  protected displayTags(recipe: Recipe): string[] {
-    const tags: string[] = [];
-
-    if (recipe.diet !== 'none') {
-      tags.push(this.capitalize(recipe.diet));
-    }
-
-    tags.push(this.capitalize(recipe.timeCategory));
-    return tags;
   }
 
   /**
@@ -194,16 +123,6 @@ export class CuisineRecipes {
     } finally {
       this.isLoading.set(false);
     }
-  }
-
-  /**
-   * Uppercases the first character of a value.
-   *
-   * @param value - Text to capitalize.
-   * @returns The capitalized text.
-   */
-  private capitalize(value: string): string {
-    return value.charAt(0).toUpperCase() + value.slice(1);
   }
 
   /**
