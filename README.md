@@ -132,8 +132,8 @@ Set `production: true` in `environment.ts`. The same Firebase project must be us
 3. Create a Realtime Database in the appropriate region.
 4. Add the Firebase web-app configuration to both Angular environment files.
 5. Configure database access for `recipes`.
-6. Merge the `quota` child from `n8n/firebase-quota-rules-snippet.json` into the existing Realtime Database rules.
-7. Merge `generationRequests` from `n8n/firebase-generation-queue-rules-snippet.json` into the same rules and publish them.
+6. Merge the `quota` child from `firebase/quota.rules.json` into the existing Realtime Database rules.
+7. Merge `generationRequests` from `firebase/generation-queue.rules.json` into the same rules and publish them.
 
 Do not replace the existing `recipes` rules when adding these rule sections. The queue rules are intended only for an educational demonstration: n8n polls and updates the queue without a backend credential, so queue records are publicly accessible. A production application should use a dedicated backend identity and private server-side queue.
 
@@ -146,6 +146,8 @@ docker compose up -d
 ```
 
 Open n8n at [http://localhost:5679](http://localhost:5679), configure the Google Gemini credential, and import the workflow:
+
+Only `n8n/code-a-cuisine.json` is an n8n workflow. Files in `firebase/` are Realtime Database rule fragments and must not be imported into n8n.
 
 ```bash
 docker compose exec -u node n8n \
@@ -237,7 +239,7 @@ src/app/types/              Shared recipe, ingredient, generation, and quota typ
 src/app/utils/              Pure recipe-request helpers
 public/                     Images, icons, and loading animation
 n8n/code-a-cuisine.json     Exported n8n workflow
-n8n/*-rules-snippet.json    Firebase queue and quota rule fragments
+firebase/*.rules.json       Firebase queue and quota rule fragments
 scripts/                    Workflow checks and seed data
 compose.yaml                Local n8n service
 ```
