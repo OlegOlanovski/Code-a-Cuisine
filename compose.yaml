@@ -7,6 +7,8 @@ services:
     environment:
       GENERIC_TIMEZONE: Europe/Berlin
       TZ: Europe/Berlin
+      N8N_EDITOR_BASE_URL: http://localhost:5679
+      WEBHOOK_URL: http://localhost:5679/
       N8N_CONCURRENCY_PRODUCTION_LIMIT: '1'
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: 'true'
       N8N_LOG_LEVEL: ${N8N_LOG_LEVEL:-info}
@@ -15,9 +17,11 @@ services:
       N8N_LOG_FILE_SIZE_MAX: ${N8N_LOG_FILE_SIZE_MAX:-10}
       N8N_LOG_FILE_COUNT_MAX: ${N8N_LOG_FILE_COUNT_MAX:-5}
       CODE_ENABLE_STDOUT: 'true'
+      ERROR_NOTIFICATION_EMAIL: ${ERROR_NOTIFICATION_EMAIL:-}
     volumes:
       - n8n_data:/home/node/.n8n
       - ./n8n/code-a-cuisine.json:/workflows/code-a-cuisine.json:ro
+      - ./n8n/code-a-cuisine-error-handler.json:/workflows/code-a-cuisine-error-handler.json:ro
     restart: unless-stopped
 
 volumes:

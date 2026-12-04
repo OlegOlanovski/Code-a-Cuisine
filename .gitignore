@@ -43,5 +43,8 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 # Local environment configuration
+/.env
+/.env.*
+!/.env.example
 /src/environments/environment.ts
 /src/environments/environment.development.ts

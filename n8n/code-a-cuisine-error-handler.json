@@ -1,0 +1,76 @@
+{
+  "name": "Code-a-Cuisine Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [-400, 0],
+      "id": "503e54fc-f436-43c7-8fa9-c553f6023223",
+      "name": "On Workflow Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json;\nconst failure = payload.execution ?? payload.trigger ?? {};\nconst error = failure.error ?? {};\nconst cause = error.cause ?? {};\n\nconst workflowId = payload.workflow?.id ?? 'unknown';\nconst workflowName = payload.workflow?.name ?? 'Unknown workflow';\nconst executionId = payload.execution?.id ?? 'not available';\nconst executionUrl = payload.execution?.url ?? 'not available';\nconst mode = failure.mode ?? 'unknown';\nconst lastNode = payload.execution?.lastNodeExecuted ?? error.node?.name ?? 'trigger';\nconst errorName = error.name ?? cause.name ?? 'Error';\nconst message = error.message || cause.message || 'No error message was provided';\nconst timestamp = new Date().toISOString();\n\nconst logEntry = {\n  event: 'n8n_workflow_error',\n  timestamp,\n  workflowId,\n  workflowName,\n  executionId,\n  executionUrl,\n  mode,\n  lastNode,\n  errorName,\n  message,\n};\n\nconsole.log(JSON.stringify(logEntry));\n\nconst text = [\n  'An n8n workflow execution failed.',\n  '',\n  `Workflow: ${workflowName} (${workflowId})`,\n  `Execution: ${executionId}`,\n  `Mode: ${mode}`,\n  `Failed node: ${lastNode}`,\n  `Error: ${errorName}: ${message}`,\n  `Time (UTC): ${timestamp}`,\n  `Execution URL: ${executionUrl}`,\n].join('\\n');\n\nreturn [{\n  json: {\n    ...logEntry,\n    subject: `[n8n] ${workflowName} failed at ${lastNode}`,\n    text,\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-160, 0],
+      "id": "c888e13b-73fb-46cc-a46c-c4b7b9368b1e",
+      "name": "Format Error Notification"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $env.ERROR_NOTIFICATION_EMAIL }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [96, 0],
+      "id": "f16a149b-e9f5-4e8a-ad29-42c5f8ee5b69",
+      "name": "Send Error Email"
+    }
+  ],
+  "connections": {
+    "On Workflow Error": {
+      "main": [
+        [
+          {
+            "node": "Format Error Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error Notification": {
+      "main": [
+        [
+          {
+            "node": "Send Error Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all"
+  },
+  "versionId": "738f00f7-f654-462d-b0cf-0d8caa88b271",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "nodeGroups": [],
+  "id": "CACErrorHandler1",
+  "tags": []
+}

@@ -82,7 +82,7 @@
       "typeVersion": 4.5,
       "position": [
         1568,
-        640
+        448
       ],
       "id": "f2071d36-32a3-4929-b6b0-e6e3d394346d",
       "name": "Save Recipe to Firebase"
@@ -95,7 +95,7 @@
       "typeVersion": 2,
       "position": [
         1328,
-        640
+        448
       ],
       "id": "be6ce8c6-8ff3-42b2-a05d-09a9432cb149",
       "name": "Combine Token and Recipe"
@@ -108,7 +108,7 @@
       "typeVersion": 2,
       "position": [
         1824,
-        640
+        448
       ],
       "id": "ab45ad57-deac-41ab-9eef-530d4bafe833",
       "name": "Attach Firebase ID"
@@ -121,7 +121,7 @@
       "typeVersion": 2,
       "position": [
         2608,
-        640
+        448
       ],
       "id": "cbaf21f7-1c41-4782-974b-19dac81e5ae5",
       "name": "Combine Final Recipes"
@@ -134,7 +134,7 @@
       "typeVersion": 2,
       "position": [
         2128,
-        640
+        448
       ],
       "id": "a44f1227-687e-4f72-b302-40553e43239c",
       "name": "Prepare Quota Increment"
@@ -152,7 +152,7 @@
       "typeVersion": 4.5,
       "position": [
         2384,
-        640
+        448
       ],
       "id": "44acbf88-0818-4268-91d2-930c301c0104",
       "name": "Save Quota to Firebase"
@@ -235,30 +235,6 @@
       ],
       "id": "7b8477a8-d10b-4995-bd4b-56c021e2572e",
       "name": "Is Quota Available?"
-    },
-    {
-      "parameters": {},
-      "type": "n8n-nodes-base.errorTrigger",
-      "typeVersion": 1,
-      "position": [
-        -1280,
-        -192
-      ],
-      "id": "0ab2db57-f2ae-4a42-87d5-c5aed4fc32eb",
-      "name": "On Workflow Error"
-    },
-    {
-      "parameters": {
-        "jsCode": "const payload = $input.first().json;\nconst failure = payload.execution ?? payload.trigger ?? {};\nconst error = failure.error ?? {};\nconst cause = error.cause ?? {};\n\nconst workflowId = payload.workflow?.id ?? 'unknown';\nconst workflowName = payload.workflow?.name ?? 'Unknown workflow';\nconst executionId = payload.execution?.id ?? 'not available';\nconst executionUrl = payload.execution?.url ?? 'not available';\nconst mode = failure.mode ?? 'unknown';\nconst lastNode = payload.execution?.lastNodeExecuted ?? error.node?.name ?? 'trigger';\nconst errorName = error.name ?? cause.name ?? 'Error';\nconst message = error.message || cause.message || 'No error message was provided';\nconst timestamp = new Date().toISOString();\n\nconst logEntry = {\n  event: 'n8n_workflow_error',\n  timestamp,\n  workflowId,\n  workflowName,\n  executionId,\n  executionUrl,\n  mode,\n  lastNode,\n  errorName,\n  message,\n};\n\n// CODE_ENABLE_STDOUT=true forwards this structured entry to the n8n process log.\nconsole.log(JSON.stringify(logEntry));\n\nconst text = [\n  'An n8n workflow execution failed.',\n  '',\n  `Workflow: ${workflowName} (${workflowId})`,\n  `Execution: ${executionId}`,\n  `Mode: ${mode}`,\n  `Failed node: ${lastNode}`,\n  `Error: ${errorName}: ${message}`,\n  `Time (UTC): ${timestamp}`,\n  `Execution URL: ${executionUrl}`,\n].join('\\n');\n\nreturn [{\n  json: {\n    ...logEntry,\n    subject: `[n8n] ${workflowName} failed at ${lastNode}`,\n    text,\n  },\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -1040,
-        -192
-      ],
-      "id": "bd2a3dfa-84c6-4af2-a6bc-c86b049ebbc0",
-      "name": "Format and Log Error"
     },
     {
       "parameters": {
@@ -451,7 +427,7 @@
       "typeVersion": 1.1,
       "position": [
         864,
-        640
+        448
       ],
       "id": "6964368a-ff6e-4108-a597-00d7dc4fa9d8",
       "name": "Split Out"
@@ -505,7 +481,7 @@
       "typeVersion": 3.5,
       "position": [
         1120,
-        640
+        448
       ],
       "id": "2fd4f402-63b2-4b72-8bd9-6841d4bc3a9b",
       "name": "Edit Fields"
@@ -758,17 +734,6 @@
         ]
       ]
     },
-    "On Workflow Error": {
-      "main": [
-        [
-          {
-            "node": "Format and Log Error",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Calculator": {
       "ai_tool": [
         [
@@ -836,7 +801,8 @@
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "saveDataErrorExecution": "all"
+    "saveDataErrorExecution": "all",
+    "errorWorkflow": "CACErrorHandler1"
   },
   "versionId": "22ae30de-ecba-4132-94e4-4168a0f1f048",
   "meta": {

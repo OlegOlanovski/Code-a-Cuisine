@@ -3,28 +3,43 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const workflow = JSON.parse(readFileSync(new URL('../n8n/code-a-cuisine.json', import.meta.url)));
 const nodes = new Map(workflow.nodes.map((node) => [node.name, node]));
+const errorWorkflow = JSON.parse(
+  readFileSync(new URL('../n8n/code-a-cuisine-error-handler.json', import.meta.url)),
+);
+const errorNodes = new Map(errorWorkflow.nodes.map((node) => [node.name, node]));
 
 assert.equal(workflow.name, 'Code-a-Cuisine Firebase Queue');
 assert.equal(nodes.size, workflow.nodes.length, 'Workflow node names must be unique');
+assert.equal(errorWorkflow.name, 'Code-a-Cuisine Error Handler');
+assert.equal(
+  errorNodes.size,
+  errorWorkflow.nodes.length,
+  'Error workflow node names must be unique',
+);
 assert.equal(
   nodes.get('Google Gemini Chat Model')?.parameters?.modelName,
   'models/gemini-3.5-flash-lite',
   'Recipe generation should use the configured Gemini model',
 );
 
-for (const connection of Object.values(workflow.connections)) {
-  for (const outputs of Object.values(connection)) {
-    for (const branch of outputs) {
-      for (const target of branch) {
-        assert.ok(nodes.has(target.node), `Connected node ${target.node} must exist`);
+for (const [currentWorkflow, currentNodes] of [
+  [workflow, nodes],
+  [errorWorkflow, errorNodes],
+]) {
+  for (const connection of Object.values(currentWorkflow.connections)) {
+    for (const outputs of Object.values(connection)) {
+      for (const branch of outputs) {
+        for (const target of branch) {
+          assert.ok(currentNodes.has(target.node), `Connected node ${target.node} must exist`);
+        }
       }
     }
   }
 }
 
 /** Executes JavaScript from one n8n Code node with a minimal test context. */
-function executeCodeNode(name, input, nodeData = {}) {
-  const code = nodes.get(name)?.parameters?.jsCode;
+function executeCodeNode(name, input, nodeData = {}, nodeMap = nodes) {
+  const code = nodeMap.get(name)?.parameters?.jsCode;
   assert.ok(code, `Code node ${name} must exist`);
 
   const inputValues = Array.isArray(input) ? input : [input];
@@ -285,6 +300,27 @@ assert.equal(nodes.get('Split Out')?.parameters?.fieldToSplitOut, 'output.recipe
 assert.equal(nodes.get('Split Out')?.parameters?.options?.destinationFieldName, 'recipe');
 assert.equal(workflow.connections['Split Out'].main[0][0].node, 'Edit Fields');
 assert.equal(workflow.connections['Edit Fields'].main[0][0].node, 'Combine Token and Recipe');
+assert.equal(workflow.settings.errorWorkflow, errorWorkflow.id);
+assert.equal(nodes.has('On Workflow Error'), false);
+assert.equal(nodes.has('Format and Log Error'), false);
+
+assert.equal(errorNodes.get('On Workflow Error')?.type, 'n8n-nodes-base.errorTrigger');
+assert.equal(errorNodes.get('Format Error Notification')?.type, 'n8n-nodes-base.code');
+assert.equal(errorNodes.get('Send Error Email')?.type, 'n8n-nodes-base.gmail');
+assert.equal(
+  errorWorkflow.connections['On Workflow Error'].main[0][0].node,
+  'Format Error Notification',
+);
+assert.equal(
+  errorWorkflow.connections['Format Error Notification'].main[0][0].node,
+  'Send Error Email',
+);
+assert.equal(
+  errorNodes.get('Send Error Email')?.parameters?.sendTo,
+  '={{ $env.ERROR_NOTIFICATION_EMAIL }}',
+);
+assert.equal(errorNodes.get('Send Error Email')?.parameters?.subject, '={{ $json.subject }}');
+assert.equal(errorNodes.get('Send Error Email')?.parameters?.message, '={{ $json.text }}');
 
 const parserExample = JSON.parse(
   nodes.get('Structured Output Parser')?.parameters?.jsonSchemaExample ?? '{}',
@@ -338,6 +374,8 @@ assert.equal(
 const composeConfig = readFileSync(new URL('../compose.yaml', import.meta.url), 'utf8');
 assert.match(composeConfig, /N8N_CONCURRENCY_PRODUCTION_LIMIT: '1'/);
 assert.match(composeConfig, /'5679:5678'/);
+assert.match(composeConfig, /ERROR_NOTIFICATION_EMAIL/);
+assert.match(composeConfig, /code-a-cuisine-error-handler\.json/);
 assert.doesNotMatch(composeConfig, /quota-gateway|firebase-recipe-queue/);
 assert.equal(existsSync(new URL('../n8n/firebase-recipe-queue.json', import.meta.url)), false);
 assert.equal(existsSync(new URL('../n8n/nginx.conf', import.meta.url)), false);

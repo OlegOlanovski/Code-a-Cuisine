@@ -77,9 +77,10 @@ The following steps are performed by the project author, not by the reviewer:
 2. Confirm that `code-a-cuisine-n8n` is running.
 3. Confirm that **Code-a-Cuisine Firebase Queue** is published in n8n.
 4. Confirm that the Google Gemini credential is connected to the workflow.
-5. Run `npm run build` and upload the contents of `dist/code-a-cuisine/browser` to the frontend server.
-6. Keep the computer, Docker services, and internet connection running for the agreed review period. Disable sleep mode for that period.
-7. Test one complete generation through the deployed URL in a private browser window. A request can remain pending for up to ten seconds before processing starts.
+5. Confirm that **Code-a-Cuisine Error Handler** is published, uses a Gmail credential, and is selected as the main workflow's error workflow.
+6. Run `npm run build` and upload the contents of `dist/code-a-cuisine/browser` to the frontend server.
+7. Keep the computer, Docker services, and internet connection running for the agreed review period. Disable sleep mode for that period.
+8. Test one complete generation through the deployed URL in a private browser window. A request can remain pending for up to ten seconds before processing starts.
 
 ## Requirements
 
@@ -88,6 +89,7 @@ The following steps are performed by the project author, not by the reviewer:
 - Docker with Docker Compose
 - Firebase project with Anonymous Authentication and Realtime Database enabled
 - Google Gemini credentials configured in n8n
+- Gmail OAuth2 credentials configured in n8n for failure notifications
 
 ## Installation
 
@@ -142,21 +144,28 @@ Do not replace the existing `recipes` rules when adding these rule sections. The
 Start n8n:
 
 ```bash
+cp .env.example .env
 docker compose up -d
 ```
 
-Open n8n at [http://localhost:5679](http://localhost:5679), configure the Google Gemini credential, and import the workflow:
+Set `ERROR_NOTIFICATION_EMAIL` in the local `.env` file to the address that should receive workflow failure notifications. The file is excluded from Git.
 
-Only `n8n/code-a-cuisine.json` is an n8n workflow. Files in `firebase/` are Realtime Database rule fragments and must not be imported into n8n.
+Open n8n at [http://localhost:5679](http://localhost:5679) and import both workflows. Files in `firebase/` are Realtime Database rule fragments and must not be imported into n8n.
 
 ```bash
+docker compose exec -u node n8n \
+  n8n import:workflow --input=/workflows/code-a-cuisine-error-handler.json
 docker compose exec -u node n8n \
   n8n import:workflow --input=/workflows/code-a-cuisine.json
 ```
 
-Publish the imported workflow and restart n8n:
+Configure the Google Gemini credential in **Code-a-Cuisine Firebase Queue**. In **Code-a-Cuisine Error Handler**, connect a Gmail OAuth2 credential to **Send Error Email**. Open the main workflow settings and confirm that **Code-a-Cuisine Error Handler** is selected under **Error workflow**.
+
+Publish both imported workflows and restart n8n:
 
 ```bash
+docker compose exec -u node n8n \
+  n8n publish:workflow --id=CACErrorHandler1
 docker compose exec -u node n8n \
   n8n publish:workflow --id=jbQPlrHD9efaS8X0
 docker compose restart n8n
@@ -218,14 +227,14 @@ Deleting one synthetic user entry resets that browser user's allowance. Deleting
 
 ## Error logging
 
-Failed workflow execution data is retained by n8n. The exported workflow includes `On Workflow Error` and `Format and Log Error` nodes intended to create a structured `n8n_workflow_error` entry. Container logs are also persisted to `/home/node/.n8n/logs/n8n.log`.
+Failed workflow execution data is retained by n8n. **Code-a-Cuisine Error Handler** receives production failures, creates a structured `n8n_workflow_error` entry, writes it to the container log, and sends the formatted details to `ERROR_NOTIFICATION_EMAIL` through Gmail. Credentials and the recipient address are intentionally excluded from Git.
 
 ```bash
 docker compose logs -f n8n
 docker compose exec n8n tail -f /home/node/.n8n/logs/n8n.log
 ```
 
-The n8n Error Trigger only runs for automatic or production executions, not manual editor executions.
+The main workflow references the error handler through its `errorWorkflow` setting. The n8n Error Trigger only runs for automatic or production executions, not manual editor executions.
 
 ## Repository structure
 
@@ -238,7 +247,7 @@ src/app/services/           Firebase and recipe-generation services
 src/app/types/              Shared recipe, ingredient, generation, and quota types
 src/app/utils/              Pure recipe-request helpers
 public/                     Images, icons, and loading animation
-n8n/code-a-cuisine.json     Exported n8n workflow
+n8n/*.json                  Main and error-handler n8n workflows
 firebase/*.rules.json       Firebase queue and quota rule fragments
 scripts/                    Workflow checks and seed data
 compose.yaml                Local n8n service
