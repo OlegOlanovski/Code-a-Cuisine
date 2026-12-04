@@ -1,0 +1,72 @@
+<form class="ingredient-edit-form" (ngSubmit)="save()">
+  <span class="ingredient-bullet" aria-hidden="true">•</span>
+  <input
+    class="ingredient-edit-quantity"
+    type="number"
+    min="1"
+    required
+    name="editingQuantity"
+    [(ngModel)]="quantity"
+    [attr.aria-label]="'Quantity for ' + ingredient().name"
+  />
+
+  <div
+    class="ingredient-edit-unit-control"
+    [class.ingredient-edit-unit-control--short]="unit === 'ml'"
+    [class.ingredient-edit-unit-control--medium]="unit === 'gram'"
+  >
+    <button
+      class="ingredient-edit-unit"
+      type="button"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="isUnitMenuOpen"
+      [attr.aria-label]="'Unit for ' + ingredient().name"
+      (click)="toggleUnitMenu($event)"
+    >
+      <span>{{ unit }}</span>
+      <span class="ingredient-edit-unit-arrow" aria-hidden="true"></span>
+    </button>
+
+    @if (isUnitMenuOpen) {
+      <ul class="ingredient-edit-unit-menu" role="listbox">
+        @for (unitOption of units(); track unitOption) {
+          <li>
+            <button
+              type="button"
+              role="option"
+              [attr.aria-selected]="unit === unitOption"
+              (click)="selectUnit(unitOption, $event)"
+            >
+              {{ unitOption }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <span class="ingredient-list-name">{{ ingredient().name }}</span>
+
+  <div class="ingredient-actions">
+    <button
+      type="submit"
+      [disabled]="quantity === null || quantity <= 0"
+      [attr.aria-label]="'Save changes to ' + ingredient().name"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m9 16.17-4.17-4.17-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17Z" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      (click)="removed.emit()"
+      [attr.aria-label]="'Remove ' + ingredient().name"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12ZM8 9h8v10H8V9Zm7.5-5-1-1h-5l-1 1H5v2h14V4h-3.5Z"
+        />
+      </svg>
+    </button>
+  </div>
+</form>

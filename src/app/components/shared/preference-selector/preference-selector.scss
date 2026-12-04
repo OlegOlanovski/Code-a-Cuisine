@@ -104,7 +104,7 @@
     display: grid;
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: 4px;
   }
 
   .time-option {
@@ -114,8 +114,8 @@
     button {
       width: 100%;
       min-width: 0;
-      padding: 4px;
-      font-size: 18px;
+      padding: 4px 2px;
+      font-size: 16px;
     }
 
     > span {

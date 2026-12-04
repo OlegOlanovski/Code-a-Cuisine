@@ -118,41 +118,50 @@
         <h2 id="ingredients-title">List of your Ingredients</h2>
 
         @if (ingredients().length > 0) {
-          <ul>
+          <ul [class.has-active-editor]="editingIngredientIndex !== null">
             @for (ingredient of ingredients(); track $index) {
-              <li>
-                <div class="ingredient-info">
-                  <span class="ingredient-amount">
-                    <span class="ingredient-bullet" aria-hidden="true">•</span>
-                    <span>{{ ingredient.quantity }}{{ unitAbbreviation(ingredient.unit) }}</span>
-                  </span>
-                  <span class="ingredient-list-name">{{ ingredient.name }}</span>
-                </div>
+              <li [class.ingredient-row--editing]="editingIngredientIndex === $index">
+                @if (editingIngredientIndex === $index) {
+                  <app-ingredient-editor
+                    [ingredient]="ingredient"
+                    [units]="units"
+                    (saved)="saveIngredientEdit($index, $event)"
+                    (removed)="removeIngredient($index)"
+                  />
+                } @else {
+                  <div class="ingredient-info">
+                    <span class="ingredient-amount">
+                      <span class="ingredient-bullet" aria-hidden="true">•</span>
+                      <span>{{ ingredient.quantity }}{{ unitAbbreviation(ingredient.unit) }}</span>
+                    </span>
+                    <span class="ingredient-list-name">{{ ingredient.name }}</span>
+                  </div>
 
-                <div class="ingredient-actions">
-                  <button
-                    type="button"
-                    (click)="editIngredient($index)"
-                    [attr.aria-label]="'Edit ' + ingredient.name"
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25Zm17.71-10.04a.996.996 0 0 0 0-1.41l-2.5-2.5a.996.996 0 0 0-1.41 0l-1.96 1.96 3.75 3.75 2.12-1.8Z"
-                      />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    (click)="removeIngredient($index)"
-                    [attr.aria-label]="'Remove ' + ingredient.name"
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12ZM8 9h8v10H8V9Zm7.5-5-1-1h-5l-1 1H5v2h14V4h-3.5Z"
-                      />
-                    </svg>
-                  </button>
-                </div>
+                  <div class="ingredient-actions">
+                    <button
+                      type="button"
+                      (click)="editIngredient($index)"
+                      [attr.aria-label]="'Edit ' + ingredient.name"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25Zm17.71-10.04a.996.996 0 0 0 0-1.41l-2.5-2.5a.996.996 0 0 0-1.41 0l-1.96 1.96 3.75 3.75 2.12-1.8Z"
+                        />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="removeIngredient($index)"
+                      [attr.aria-label]="'Remove ' + ingredient.name"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12ZM8 9h8v10H8V9Zm7.5-5-1-1h-5l-1 1H5v2h14V4h-3.5Z"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                }
               </li>
             }
           </ul>

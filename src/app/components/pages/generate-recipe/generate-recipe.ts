@@ -9,10 +9,11 @@ import {
   hasOnlyEnglishCharacters,
   unitAbbreviation,
 } from '../../../utils/ingredient-form.utils';
+import { IngredientEditor } from './ingredient-editor/ingredient-editor';
 
 @Component({
   selector: 'app-generate-recipe',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, IngredientEditor],
   templateUrl: './generate-recipe.html',
   styleUrl: './generate-recipe.scss',
 })
@@ -73,13 +74,14 @@ export class GenerateRecipe {
     this.isIngredientMenuOpen = false;
   }
 
-  /** Adds a valid ingredient or saves the edited entry. */
+  /** Adds a valid ingredient to the beginning of the list. */
   protected addIngredient(): void {
     const ingredient = this.createIngredient();
     if (!ingredient) {
       return;
     }
-    this.saveIngredient(ingredient);
+    this.ingredients.update((ingredients) => [ingredient, ...ingredients]);
+    this.clearIngredientEdit();
     this.resetIngredientForm();
   }
 
@@ -99,41 +101,30 @@ export class GenerateRecipe {
     this.isIngredientMenuOpen = this.filteredIngredientSuggestions.length > 0;
   }
 
-  /** Inserts a new ingredient or replaces the edited entry. */
-  private saveIngredient(ingredient: Ingredient): void {
-    const editingIndex = this.editingIngredientIndex;
-    if (editingIndex === null) {
-      this.ingredients.update((ingredients) => [ingredient, ...ingredients]);
-      return;
-    }
-    this.ingredients.update((ingredients) =>
-      ingredients.map((current, index) => (index === editingIndex ? ingredient : current)),
-    );
-  }
-
   /** Clears the ingredient form after a successful save. */
   private resetIngredientForm(): void {
     this.ingredientName = '';
     this.ingredientError = '';
     this.quantity = null;
-    this.editingIngredientIndex = null;
     this.isIngredientMenuOpen = false;
   }
 
-  /** Loads an existing ingredient into the form for editing. */
+  /** Opens inline controls for an existing ingredient. */
   protected editIngredient(index: number): void {
     const ingredient = this.ingredients()[index];
-
-    if (!ingredient) {
-      return;
-    }
-
-    this.ingredientName = ingredient.name;
-    this.ingredientError = '';
-    this.quantity = ingredient.quantity;
-    this.unit = ingredient.unit;
+    if (!ingredient) return;
     this.editingIngredientIndex = index;
     this.closeMenus();
+  }
+
+  /** Saves the inline quantity and unit changes. */
+  protected saveIngredientEdit(index: number, updatedIngredient: Ingredient): void {
+    this.ingredients.update((ingredients) =>
+      ingredients.map((ingredient, ingredientIndex) =>
+        ingredientIndex === index ? updatedIngredient : ingredient,
+      ),
+    );
+    this.clearIngredientEdit();
   }
 
   /** Removes an ingredient and clears active edit state. */
@@ -142,12 +133,12 @@ export class GenerateRecipe {
       ingredients.filter((_, ingredientIndex) => ingredientIndex !== index),
     );
 
-    if (this.editingIngredientIndex !== null) {
-      this.ingredientName = '';
-      this.ingredientError = '';
-      this.quantity = null;
-      this.editingIngredientIndex = null;
-    }
+    this.clearIngredientEdit();
+  }
+
+  /** Closes the active inline ingredient editor. */
+  private clearIngredientEdit(): void {
+    this.editingIngredientIndex = null;
   }
 
   /** Converts a stored unit to its display abbreviation. */

@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
 import { findCatalogIngredient } from '../../../data/ingredient-catalog';
 import { RecipeDraftService } from '../../../services/recipe-draft.service';
+import { IngredientEditor } from './ingredient-editor/ingredient-editor';
 import { GenerateRecipe } from './generate-recipe';
 
 describe('GenerateRecipe', () => {
@@ -137,5 +139,33 @@ describe('GenerateRecipe', () => {
 
     expect(nextButton.getAttribute('aria-disabled')).toBe('false');
     expect(nextButton.getAttribute('href')).toBeTruthy();
+  });
+
+  it('edits an existing ingredient inline without filling the add form', () => {
+    const recipeDraft = TestBed.inject(RecipeDraftService);
+    recipeDraft.ingredients.set([{ name: 'Cheese', quantity: 100, unit: 'gram' }]);
+    const fixture = TestBed.createComponent(GenerateRecipe);
+    const component = fixture.componentInstance as unknown as {
+      ingredientName: string;
+      editIngredient: (index: number) => void;
+    };
+
+    component.editIngredient(0);
+    fixture.detectChanges();
+
+    expect(component.ingredientName).toBe('');
+    expect(fixture.nativeElement.querySelector('.ingredient-edit-form')).toBeTruthy();
+    fixture.nativeElement.querySelector('.ingredient-edit-unit')?.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ingredient-edit-unit-menu')).toBeTruthy();
+
+    const editor = fixture.debugElement.query(By.directive(IngredientEditor))
+      .componentInstance as unknown as { quantity: number | null; save: () => void };
+    editor.quantity = 5;
+    editor.save();
+    fixture.detectChanges();
+
+    expect(recipeDraft.ingredients()).toEqual([{ name: 'Cheese', quantity: 5, unit: 'gram' }]);
+    expect(fixture.nativeElement.querySelector('.ingredient-edit-form')).toBeNull();
   });
 });
